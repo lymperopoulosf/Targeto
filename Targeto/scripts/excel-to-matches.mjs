@@ -3,15 +3,19 @@ import fs from "node:fs";
 import path from "node:path";
 import XLSX from "xlsx";
 
-const [, , excelArg, outArg] = process.argv;
+const [, , excelArg, outDirArg] = process.argv;
 
 if (!excelArg) {
-  console.error("Χρήση: node scripts/excel-to-matches.mjs <διαδρομη_αρχειου.xlsx> [data/matches.json]");
+  console.error("Χρήση: node scripts/excel-to-matches.mjs <διαδρομη_αρχειου.xlsx> [data]");
   process.exit(1);
 }
 
 const excelPath = path.resolve(excelArg);
-const outPath = path.resolve(outArg || "data/matches.json");
+const outDir = path.resolve(outDirArg || "data");
+
+const FILE_ERA_1 = "matches-2014-2024.json";
+const FILE_ERA_2 = "matches-2025-2035.json";
+const INDEX_FILE = "index.json";
 
 function normalizeRow(row) {
   return Object.entries(row).reduce((acc, [key, value]) => {
@@ -60,6 +64,24 @@ function arrowsVal(v) {
   }
 }
 
+function extractYear(match) {
+  const rawDate = match?.data?.match_date || match?.match_date || match?.date || "";
+  const str = String(rawDate);
+  const fourDigit = str.match(/\b(19|20)\d{2}\b/);
+  if (fourDigit) return Number(fourDigit[0]);
+  const parsed = new Date(str);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.getUTCFullYear();
+}
+
+function readJsonSafe(filePath, fallback) {
+  if (!fs.existsSync(filePath)) return fallback;
+  try {
+    return JSON.parse(fs.readFileSync(filePath, "utf8"));
+  } catch {
+    return fallback;
+  }
+}
+
 const workbook = XLSX.readFile(excelPath);
 const matchesSheet = workbook.Sheets.Matches;
 if (!matchesSheet) {
@@ -92,7 +114,7 @@ for (const row of matchRows) {
   });
 }
 
-const leagueGroups = new Map(); // matchId -> Map(leagueName -> players[])
+const leagueGroups = new Map();
 
 for (const row of resultRows) {
   const matchId = textVal(row.match_id);
@@ -129,50 +151,75 @@ for (const [matchId, entry] of importedMap.entries()) {
     ? Array.from(byLeague.entries()).map(([name, players]) => ({ name, players }))
     : [];
 
-  if (typeof entry.data.has_scores !== "boolean") {
-    entry.data.has_scores = entry.data.leagues.some((l) =>
-      l.players.some((p) => Number(p.score || 0) > 0)
-    );
-  } else if (!textVal(matchRows.find((r) => textVal(r.match_id) === matchId)?.has_scores)) {
+  if (!textVal(matchRows.find((r) => textVal(r.match_id) === matchId)?.has_scores)) {
     entry.data.has_scores = entry.data.leagues.some((l) =>
       l.players.some((p) => Number(p.score || 0) > 0)
     );
   }
 }
 
-// Συγχώνευση με υπάρχον data/matches.json αν υπάρχει
-let existing = { lastCheck: null, checkIntervalHours: 6, matches: [] };
-if (fs.existsSync(outPath)) {
-  try {
-    const parsedExisting = JSON.parse(fs.readFileSync(outPath, "utf8"));
-    existing = {
-      lastCheck: parsedExisting.lastCheck || null,
-      checkIntervalHours: Number(parsedExisting.checkIntervalHours || 6),
-      matches: Array.isArray(parsedExisting.matches) ? parsedExisting.matches : [],
-    };
-  } catch {
-    // Αν είναι κενό/κατεστραμμένο, ξεκινάμε καθαρά
-  }
-}
+const era1Path = path.join(outDir, FILE_ERA_1);
+const era2Path = path.join(outDir, FILE_ERA_2);
+const indexPath = path.join(outDir, INDEX_FILE);
+const legacyPath = path.join(outDir, "matches.json");
+
+const existingIndex = readJsonSafe(indexPath, {});
+const existingLegacy = readJsonSafe(legacyPath, { matches: [] });
+
+const era1Raw = readJsonSafe(era1Path, {});
+const era2Raw = readJsonSafe(era2Path, {});
+
+const era1List = Array.isArray(era1Raw) ? era1Raw : Array.isArray(era1Raw?.matches) ? era1Raw.matches : [];
+const era2List = Array.isArray(era2Raw) ? era2Raw : Array.isArray(era2Raw?.matches) ? era2Raw.matches : [];
 
 const mergedById = new Map();
-for (const m of existing.matches) {
-  const id = String(m.matchId || m.id || "").trim();
-  if (id) mergedById.set(id, { matchId: id, data: m.data });
+for (const m of [...era1List, ...era2List, ...(Array.isArray(existingLegacy?.matches) ? existingLegacy.matches : [])]) {
+  const id = String(m?.matchId ?? m?.id ?? "").trim();
+  if (id && m?.data) mergedById.set(id, { matchId: id, data: m.data });
 }
 for (const [id, m] of importedMap.entries()) {
   mergedById.set(id, m);
 }
 
-const outputPayload = {
-  lastCheck: new Date().toISOString(),
-  checkIntervalHours: existing.checkIntervalHours || 6,
-  matches: Array.from(mergedById.values()),
+const era1Matches = [];
+const era2Matches = [];
+
+for (const item of mergedById.values()) {
+  const year = extractYear(item);
+  if (year !== null && year >= 2025) {
+    era2Matches.push(item);
+  } else {
+    era1Matches.push(item);
+  }
+}
+
+const sortById = (a, b) => {
+  const na = Number(a.matchId);
+  const nb = Number(b.matchId);
+  if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
+  return String(a.matchId).localeCompare(String(b.matchId));
 };
 
-fs.mkdirSync(path.dirname(outPath), { recursive: true });
-fs.writeFileSync(outPath, JSON.stringify(outputPayload, null, 2), "utf8");
+era1Matches.sort(sortById);
+era2Matches.sort(sortById);
+
+fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(era1Path, JSON.stringify({ range: "2014-2024", count: era1Matches.length, matches: era1Matches }), "utf8");
+fs.writeFileSync(era2Path, JSON.stringify({ range: "2025-2035", count: era2Matches.length, matches: era2Matches }), "utf8");
+
+const checkIntervalHours = Number(existingIndex.checkIntervalHours || existingLegacy.checkIntervalHours || 6);
+const indexPayload = {
+  lastCheck: new Date().toISOString(),
+  checkIntervalHours,
+  totalMatches: era1Matches.length + era2Matches.length,
+  chunks: [
+    { id: "2014-2024", label: "2014–2024", file: `./data/${FILE_ERA_1}`, count: era1Matches.length },
+    { id: "2025-2035", label: "2025–2035", file: `./data/${FILE_ERA_2}`, count: era2Matches.length },
+  ],
+};
+
+fs.writeFileSync(indexPath, JSON.stringify(indexPayload, null, 2), "utf8");
 
 console.log(
-  `Ολοκληρώθηκε: ενημερώθηκαν/εισήχθησαν ${importedMap.size} αγώνες (σύνολο στο αρχείο: ${outputPayload.matches.length}) στο ${outPath}.`
+  `Ολοκληρώθηκε: εισηγμένοι ${importedMap.size} αγώνες | 2014-2024: ${era1Matches.length} | 2025-2035: ${era2Matches.length}`
 );
