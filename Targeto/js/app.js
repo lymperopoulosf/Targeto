@@ -1,0 +1,927 @@
+// js/app.js
+import { buildStatisticsForMatches } from "./stats-engine.js";
+import { fetchLiveMatchById, processMatchData } from "./match-processor.js";
+
+// Ρύθμιση των 3 Responsive Banners (χωρίς admin panel)
+// Βάλε τις εικόνες σου π.χ. στο assets/banners/banner-1.jpg κ.λπ. και όρισε το URL προορισμού
+const BANNERS_CONFIG = [
+  {
+    id: "banner-1",
+    imageUrl: "",
+    targetUrl: "", // π.χ. "https://example.com",
+    alt: "",
+    placeholderText: "Targeto",
+  },
+  {
+    id: "banner-2",
+    imageUrl: "",
+    targetUrl: "",
+    alt: "Banner 2",
+    placeholderText: "Τοξοβολία",
+  },
+  {
+    id: "banner-3",
+    imageUrl: "",
+    targetUrl: "",
+    alt: "Banner 3",
+    placeholderText: "Για Όλους",
+  },
+];
+
+let storedMatches = [];
+let datasetMeta = {
+  lastCheck: null,
+  checkIntervalHours: 6,
+};
+
+let currentAthletesList = [];
+let selectedAthleteKey = ""; // Ξεκινάει κενό ώστε η αναζήτηση να είναι καθαρή στην είσοδο
+let dropdownActiveIndex = -1;
+let searchUiInitialized = false;
+let athleteProgressChart = null;
+
+function renderBanners() {
+  for (const cfg of BANNERS_CONFIG) {
+    const el = document.getElementById(cfg.id);
+    if (!el) continue;
+
+    if (cfg.targetUrl) {
+      el.setAttribute("href", cfg.targetUrl);
+      el.setAttribute("target", "_blank");
+      el.setAttribute("rel", "noopener noreferrer");
+    } else {
+      el.setAttribute("href", "#live-section");
+      el.removeAttribute("target");
+      el.removeAttribute("rel");
+    }
+
+    if (cfg.imageUrl) {
+      el.innerHTML = `<img src="${escapeHtml(cfg.imageUrl)}" alt="${escapeHtml(cfg.alt)}" loading="lazy" />`;
+    } else {
+      el.innerHTML = `<div class="banner-placeholder">${escapeHtml(cfg.placeholderText)}</div>`;
+    }
+  }
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function normalizeSearchText(text) {
+  return String(text || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("el-GR")
+    .trim();
+}
+
+function getAthleteMedals(athlete) {
+  const gold = Number(athlete?.gold ?? 0);
+  const silver = Number(athlete?.silver ?? 0);
+  const bronze = Number(athlete?.bronze ?? 0);
+  const totalMedals =
+    athlete?.totalMedals !== undefined && athlete?.totalMedals !== null
+      ? Number(athlete.totalMedals)
+      : gold + silver + bronze;
+
+  return { gold, silver, bronze, totalMedals };
+}
+
+function getFilteredMatchesByVenue() {
+  const venueSelect = document.getElementById("venue-filter");
+  const selectedVenue = venueSelect?.value || "all";
+
+  return storedMatches.filter((m) => {
+    if (!m?.data) return false;
+    if (selectedVenue === "all") return true;
+    const matchType = String(m.data.match_type || "").toLowerCase();
+    const searchable = `${matchType} ${m.data.match_name || ""} ${m.data.match_location || ""}`.toLowerCase();
+    if (selectedVenue === "indoor") {
+      return (
+        matchType.includes("indoor") ||
+        matchType.includes("κλειστ") ||
+        /(κ\s*\.\s*χ|indoor|κλειστ|γυμναστ)/i.test(searchable)
+      );
+    }
+    if (selectedVenue === "outdoor") {
+      return (
+        matchType.includes("outdoor") ||
+        matchType.includes("ανοιχτ") ||
+        /(α\s*\.\s*χ|outdoor|ανοιχτ|field)/i.test(searchable)
+      );
+    }
+    return true;
+  });
+}
+
+function formatAthensDateTime(isoOrDate) {
+  if (!isoOrDate) return "Δεν έχει καταγραφεί έλεγχος";
+  const date = new Date(isoOrDate);
+  if (Number.isNaN(date.getTime())) return String(isoOrDate);
+
+  return new Intl.DateTimeFormat("el-GR", {
+    timeZone: "Europe/Athens",
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function renderNewMatchCheckStatus() {
+  const targetEl = document.getElementById("new-match-check-info");
+  if (!targetEl) return;
+
+  const intervalHours = datasetMeta.checkIntervalHours || 6;
+  const formattedLast = formatAthensDateTime(datasetMeta.lastCheck);
+
+  let nextCheckText = `κάθε ${intervalHours} ώρες`;
+  if (datasetMeta.lastCheck) {
+    const base = new Date(datasetMeta.lastCheck);
+    if (!Number.isNaN(base.getTime())) {
+      const nextDate = new Date(base.getTime() + intervalHours * 60 * 60 * 1000);
+      nextCheckText = formatAthensDateTime(nextDate);
+    }
+  }
+
+  targetEl.innerHTML =
+    `Έλεγχος δημιουργίας νέων αγώνων (κάθε <strong>${escapeHtml(intervalHours)} ώρες</strong>): ` +
+    `Τελευταίος έλεγχος <strong>${escapeHtml(formattedLast)}</strong> · Επόμενος εκτιμώμενος έλεγχος: <strong>${escapeHtml(nextCheckText)}</strong>.`;
+}
+
+function renderMatchResult(matchId, data) {
+  const container = document.getElementById("live-match-output");
+  if (!container) return;
+
+  if (!data) {
+    container.innerHTML = `<div class="check-status">Δεν βρέθηκαν δεδομένα αγώνα.</div>`;
+    return;
+  }
+
+  const leaguesHtml = (data.leagues || [])
+    .map((league) => {
+      const rowsHtml = (league.players || [])
+        .map(
+          (p) => `
+          <tr>
+            <td class="mono">${escapeHtml(p.rank ?? "-")}</td>
+            <td><strong>${escapeHtml(p.name)}</strong></td>
+            <td>${escapeHtml(p.team || "-")}</td>
+            <td class="mono">${escapeHtml(p.target || "-")}</td>
+            <td class="mono"><strong>${escapeHtml(p.score ?? 0)}</strong></td>
+            <td class="mono">${escapeHtml(p.tens ?? 0)}</td>
+            <td class="mono">${escapeHtml(p.nines ?? 0)}</td>
+          </tr>
+        `
+        )
+        .join("");
+
+      return `
+        <div style="margin-top:1rem;">
+          <h4 style="margin-bottom:0.4rem;">${escapeHtml(league.name)}</h4>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Θέση</th>
+                  <th>Αθλητής</th>
+                  <th>Σύλλογος</th>
+                  <th>Στόχος</th>
+                  <th>Σκορ</th>
+                  <th>10s</th>
+                  <th>9s</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  container.innerHTML = `
+    <div class="card" style="margin-top:0.75rem; margin-bottom:0; background: var(--surface);">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.5rem; align-items:baseline;">
+        <div>
+          <h3 style="margin-bottom:0.2rem;">${escapeHtml(data.match_name || `Αγώνας ${matchId}`)}</h3>
+          <div class="check-status" style="margin-top:0;">
+            Κωδικός: <span class="mono">${escapeHtml(matchId)}</span>
+            ${data.match_date ? ` · Ημερομηνία: ${escapeHtml(data.match_date)}` : ""}
+            ${data.match_location ? ` · Τοποθεσία: ${escapeHtml(data.match_location)}` : ""}
+          </div>
+        </div>
+      </div>
+      ${leaguesHtml || `<p class="check-status">Δεν υπάρχουν καταχωρημένες κατηγορίες/σκορ για αυτόν τον αγώνα.</p>`}
+    </div>
+  `;
+}
+
+async function handleMatchSearch(event) {
+  event.preventDefault();
+  const input = document.getElementById("match-code-input");
+  const output = document.getElementById("live-match-output");
+  const code = String(input?.value || "").trim();
+
+  if (!code) return;
+  if (output) {
+    output.innerHTML = `<div class="check-status">Αναζήτηση αγώνα με κωδικό <strong class="mono">${escapeHtml(code)}</strong>...</div>`;
+  }
+
+  try {
+    const liveData = await fetchLiveMatchById(code);
+    renderMatchResult(code, liveData);
+    return;
+  } catch (_liveError) {
+    const localMatch = storedMatches.find(
+      (m) => String(m.matchId || m.id || "").trim() === code
+    );
+    if (localMatch?.data) {
+      const processedLocal = processMatchData(localMatch.data) || localMatch.data;
+      renderMatchResult(code, processedLocal);
+      return;
+    }
+
+    if (output) {
+      output.innerHTML = `
+        <div class="check-status">
+          Δεν ήταν δυνατή η ζωντανή ανάκτηση του αγώνα <strong class="mono">${escapeHtml(code)}</strong> από τον browser.
+          Μπορείς να ελέγξεις απευθείας στο
+          <a href="https://velos.archery.org.gr/results" target="_blank" rel="noopener noreferrer">velos.archery.org.gr/results</a>
+          ή να προσθέσεις τα δεδομένα του αγώνα στο <span class="mono">data/matches.json</span>.
+        </div>
+      `;
+    }
+  }
+}
+
+function renderAthleteSearchDropdown(query = "") {
+  const resultsList = document.getElementById("athlete-search-results");
+  if (!resultsList) return;
+
+  const q = normalizeSearchText(query);
+  const matches = currentAthletesList
+    .map((athlete, idx) => ({ athlete, idx }))
+    .filter(({ athlete }) => !q || normalizeSearchText(athlete.name).includes(q))
+    .slice(0, 40);
+
+  dropdownActiveIndex = -1;
+
+  if (!matches.length) {
+    resultsList.innerHTML = `<li class="athlete-search-empty">Δεν βρέθηκε αθλητής</li>`;
+    resultsList.classList.remove("hidden");
+    return;
+  }
+
+  resultsList.innerHTML = matches
+    .map(({ athlete, idx }) => {
+      const { gold, silver, bronze, totalMedals } = getAthleteMedals(athlete);
+      const badgeText =
+        totalMedals > 0
+          ? `🥇${gold} 🥈${silver} 🥉${bronze} (${totalMedals})`
+          : `${athlete.appearances ?? 0} εμφ.`;
+
+      return `
+        <li data-idx="${idx}">
+          <span>${escapeHtml(athlete.name)}</span>
+          <span class="athlete-search-meta">${escapeHtml(badgeText)}</span>
+        </li>
+      `;
+    })
+    .join("");
+
+  resultsList.classList.remove("hidden");
+}
+
+function selectAthleteByIndex(idx, syncInputText = true) {
+  const selectEl = document.getElementById("athlete-select");
+  const searchInput = document.getElementById("athlete-search-input");
+  const resultsList = document.getElementById("athlete-search-results");
+
+  if (!selectEl || idx < 0 || idx >= currentAthletesList.length) return;
+
+  const athlete = currentAthletesList[idx];
+  selectedAthleteKey = normalizeSearchText(athlete.name);
+  selectEl.value = String(idx);
+
+  if (syncInputText && searchInput) {
+    searchInput.value = athlete.name;
+  }
+  resultsList?.classList.add("hidden");
+  renderSelectedAthlete(currentAthletesList);
+}
+
+function clearAthleteSelection(focusInput = false) {
+  const selectEl = document.getElementById("athlete-select");
+  const searchInput = document.getElementById("athlete-search-input");
+  const resultsList = document.getElementById("athlete-search-results");
+
+  selectedAthleteKey = "";
+  if (selectEl) selectEl.value = "";
+  if (searchInput) {
+    searchInput.value = "";
+    if (focusInput) searchInput.focus();
+  }
+  resultsList?.classList.add("hidden");
+  renderSelectedAthlete(currentAthletesList);
+}
+
+function setupAthleteSearchUI() {
+  if (searchUiInitialized) return;
+  searchUiInitialized = true;
+
+  const searchInput = document.getElementById("athlete-search-input");
+  const clearBtn = document.getElementById("athlete-search-clear");
+  const resultsList = document.getElementById("athlete-search-results");
+  const top10Body = document.getElementById("top10-athletes-medals-body");
+
+  searchInput?.addEventListener("focus", () => {
+    renderAthleteSearchDropdown(searchInput.value);
+  });
+
+  searchInput?.addEventListener("input", () => {
+    renderAthleteSearchDropdown(searchInput.value);
+  });
+
+  searchInput?.addEventListener("keydown", (e) => {
+    if (!resultsList || resultsList.classList.contains("hidden")) return;
+    const items = Array.from(resultsList.querySelectorAll("li[data-idx]"));
+    if (!items.length) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      dropdownActiveIndex = (dropdownActiveIndex + 1) % items.length;
+      items.forEach((el, i) => el.classList.toggle("active", i === dropdownActiveIndex));
+      items[dropdownActiveIndex].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      dropdownActiveIndex = (dropdownActiveIndex - 1 + items.length) % items.length;
+      items.forEach((el, i) => el.classList.toggle("active", i === dropdownActiveIndex));
+      items[dropdownActiveIndex].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && dropdownActiveIndex >= 0) {
+      e.preventDefault();
+      const idx = Number(items[dropdownActiveIndex].dataset.idx);
+      selectAthleteByIndex(idx, true);
+    } else if (e.key === "Escape") {
+      resultsList.classList.add("hidden");
+    }
+  });
+
+  resultsList?.addEventListener("click", (e) => {
+    const li = e.target.closest("li[data-idx]");
+    if (!li) return;
+    selectAthleteByIndex(Number(li.dataset.idx), true);
+  });
+
+  clearBtn?.addEventListener("click", () => {
+    clearAthleteSelection(true);
+  });
+
+  top10Body?.addEventListener("click", (e) => {
+    const row = e.target.closest("tr[data-idx]");
+    if (!row) return;
+    selectAthleteByIndex(Number(row.dataset.idx), true);
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#athlete-search-box")) {
+      resultsList?.classList.add("hidden");
+    }
+  });
+}
+
+function renderTop10AthletesByMedals(athletesList) {
+  const top10Body = document.getElementById("top10-athletes-medals-body");
+  if (!top10Body) return;
+
+  if (!Array.isArray(athletesList) || athletesList.length === 0) {
+    top10Body.innerHTML = `<tr><td colspan="6" class="check-status">Δεν υπάρχουν δεδομένα μεταλλίων αθλητών.</td></tr>`;
+    return;
+  }
+
+  const ranked = athletesList
+    .map((athlete, idx) => ({
+      athlete,
+      idx,
+      ...getAthleteMedals(athlete),
+    }))
+    .sort(
+      (a, b) =>
+        b.totalMedals - a.totalMedals ||
+        b.gold - a.gold ||
+        b.silver - a.silver ||
+        b.bronze - a.bronze ||
+        (b.athlete.appearances ?? 0) - (a.athlete.appearances ?? 0) ||
+        String(a.athlete.name || "").localeCompare(String(b.athlete.name || ""), "el-GR")
+    )
+    .slice(0, 10);
+
+  top10Body.innerHTML = ranked
+    .map(
+      ({ athlete, idx, gold, silver, bronze, totalMedals }, rankPos) => `
+      <tr class="clickable-row" data-idx="${idx}" title="Κλικ για προβολή αθλητή">
+        <td class="mono">${rankPos + 1}</td>
+        <td><strong>${escapeHtml(athlete.name)}</strong></td>
+        <td class="mono">${gold}</td>
+        <td class="mono">${silver}</td>
+        <td class="mono">${bronze}</td>
+        <td class="mono"><strong>${totalMedals}</strong></td>
+      </tr>
+    `
+    )
+    .join("");
+}
+
+function getAllAthleteEvents(athlete) {
+  const events = [];
+  for (const cat of athlete?.categories || []) {
+    for (const ev of cat?.progress || []) {
+      events.push({
+        ...ev,
+        category: ev.category || cat.name,
+        bowType: ev.bowType || cat.bowType || "other",
+        bowLabel: ev.bowLabel || cat.bowLabel || "Άλλο",
+        division: ev.division || cat.division || "A",
+        divisionLabel: ev.divisionLabel || cat.divisionLabel || "Α' Κατ.",
+      });
+    }
+  }
+  return events.sort((a, b) =>
+    `${a.date}-${a.matchId}`.localeCompare(`${b.date}-${b.matchId}`)
+  );
+}
+
+function updateAthleteProgressChart(athlete) {
+  const canvas = document.getElementById("athlete-progress-canvas");
+  const emptyMsg = document.getElementById("athlete-chart-empty");
+  const venueFilter = document.getElementById("chart-venue-filter")?.value || "all";
+  const bowFilter = document.getElementById("chart-bow-filter")?.value || "all";
+  const divisionFilter = document.getElementById("chart-division-filter")?.value || "all";
+
+  if (!canvas || typeof window.Chart === "undefined") return;
+
+  if (athleteProgressChart) {
+    athleteProgressChart.destroy();
+    athleteProgressChart = null;
+  }
+
+  const allEvents = getAllAthleteEvents(athlete);
+  const filtered = allEvents.filter((ev) => {
+    if (venueFilter !== "all" && ev.venueType !== venueFilter) return false;
+    if (bowFilter !== "all" && ev.bowType !== bowFilter) return false;
+    if (divisionFilter !== "all" && ev.division !== divisionFilter) return false;
+    return true;
+  });
+
+  if (!filtered.length) {
+    canvas.classList.add("hidden");
+    emptyMsg?.classList.remove("hidden");
+    return;
+  }
+
+  canvas.classList.remove("hidden");
+  emptyMsg?.classList.add("hidden");
+
+  const seriesMap = new Map();
+  const palette = [
+    "#10b981", // Emerald
+    "#3b82f6", // Blue
+    "#f59e0b", // Amber
+    "#8b5cf6", // Violet
+    "#ef4444", // Red
+    "#06b6d4", // Cyan
+  ];
+
+  const xLabels = filtered.map((ev) => ev.date);
+
+  for (let i = 0; i < filtered.length; i += 1) {
+    const ev = filtered[i];
+    const venueLabel =
+      ev.venueType === "indoor"
+        ? "Indoor"
+        : ev.venueType === "outdoor"
+          ? "Outdoor"
+          : "Άγνωστος χώρος";
+    const seriesKey = `${ev.venueType}|${ev.bowType}|${ev.division}`;
+    const seriesLabel = `${venueLabel} · ${ev.bowLabel} · ${ev.divisionLabel}`;
+
+    if (!seriesMap.has(seriesKey)) {
+      seriesMap.set(seriesKey, {
+        label: seriesLabel,
+        data: new Array(filtered.length).fill(null),
+        meta: new Array(filtered.length).fill(null),
+      });
+    }
+
+    const entry = seriesMap.get(seriesKey);
+    entry.data[i] = ev.score;
+    entry.meta[i] = ev;
+  }
+
+  const datasets = Array.from(seriesMap.values()).map((series, idx) => {
+    const color = palette[idx % palette.length];
+    return {
+      label: series.label,
+      data: series.data,
+      metaEvents: series.meta,
+      borderColor: color,
+      backgroundColor: color,
+      borderWidth: 2.5,
+      pointRadius: 4.5,
+      pointHoverRadius: 6.5,
+      tension: 0.22,
+      spanGaps: true,
+    };
+  });
+
+  athleteProgressChart = new window.Chart(canvas, {
+    type: "line",
+    data: {
+      labels: xLabels,
+      datasets,
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {
+        mode: "nearest",
+        intersect: true,
+      },
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: {
+            boxWidth: 12,
+            font: { size: 11 },
+          },
+        },
+        tooltip: {
+          callbacks: {
+            title(items) {
+              const first = items?.[0];
+              if (!first) return "";
+              const ev = first.dataset?.metaEvents?.[first.dataIndex];
+              return ev ? `${ev.date} — ${ev.matchName}` : first.label;
+            },
+            label(ctx) {
+              const ev = ctx.dataset?.metaEvents?.[ctx.dataIndex];
+              if (!ev) return `${ctx.dataset.label}: ${ctx.parsed.y}`;
+              const rankText = ev.rank ? ` | Θέση: ${ev.rank}η` : "";
+              return `${ctx.dataset.label}: ${ev.score} πόντοι${rankText}`;
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          ticks: {
+            maxRotation: 45,
+            minRotation: 0,
+            font: { size: 11 },
+          },
+          grid: {
+            display: false,
+          },
+        },
+        y: {
+          beginAtZero: false,
+          ticks: {
+            font: { size: 11 },
+          },
+        },
+      },
+    },
+  });
+}
+
+function renderStatistics() {
+  const filteredMatches = getFilteredMatchesByVenue();
+  const stats = buildStatisticsForMatches(filteredMatches, {
+    excludeChampionshipsOrCups: true,
+  });
+
+  currentAthletesList = stats.athletes || [];
+
+  // KPIs
+  const kpiContainer = document.getElementById("summary-kpis");
+  if (kpiContainer) {
+    kpiContainer.innerHTML = `
+      <div class="kpi">
+        <div class="kpi-label">Αγώνες</div>
+        <div class="kpi-value mono">${stats.meta.matches}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Ενήλικοι Αθλητές</div>
+        <div class="kpi-value mono">${stats.meta.athletes}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Σύλλογοι</div>
+        <div class="kpi-value mono">${stats.meta.clubs}</div>
+      </div>
+    `;
+  }
+
+  // Κρυφό select αθλητών — ξεκινάει χωρίς προεπιλογή αν δεν έχει επιλεγεί αθλητής
+  const athleteSelect = document.getElementById("athlete-select");
+  const searchInput = document.getElementById("athlete-search-input");
+
+  if (athleteSelect) {
+    if (currentAthletesList.length === 0) {
+      athleteSelect.innerHTML = `<option value="">Δεν υπάρχουν δεδομένα ενήλικων αθλητών</option>`;
+      athleteSelect.value = "";
+      if (searchInput && !searchInput.matches(":focus")) {
+        searchInput.value = "";
+      }
+    } else {
+      athleteSelect.innerHTML =
+        `<option value="">-- Επιλέξτε αθλητή --</option>` +
+        currentAthletesList
+          .map((a, idx) => {
+            const { totalMedals } = getAthleteMedals(a);
+            return `<option value="${idx}">${escapeHtml(a.name)} (${escapeHtml(totalMedals)} μετάλλια)</option>`;
+          })
+          .join("");
+
+      const matchedIdx = selectedAthleteKey
+        ? currentAthletesList.findIndex(
+            (a) => normalizeSearchText(a.name) === selectedAthleteKey
+          )
+        : -1;
+
+      if (matchedIdx >= 0) {
+        athleteSelect.value = String(matchedIdx);
+        if (searchInput && !searchInput.matches(":focus")) {
+          searchInput.value = currentAthletesList[matchedIdx].name;
+        }
+      } else {
+        selectedAthleteKey = "";
+        athleteSelect.value = "";
+        if (searchInput && !searchInput.matches(":focus")) {
+          searchInput.value = "";
+        }
+      }
+    }
+
+    renderSelectedAthlete(currentAthletesList);
+  }
+
+  // Top 10 αθλητών σε σύνολο μεταλλίων στα αριστερά
+  renderTop10AthletesByMedals(currentAthletesList);
+
+  // Πίνακας μεταλλίων συλλόγων (χωρίς πρωταθλήματα & κύπελλα)
+  const clubsTableBody = document.getElementById("clubs-table-body");
+  if (clubsTableBody) {
+    if (stats.clubs.length === 0) {
+      clubsTableBody.innerHTML = `<tr><td colspan="5" class="check-status">Δεν υπάρχουν μετάλλια συλλόγων (εκτός πρωταθλημάτων/κυπέλλων) στα τρέχοντα δεδομένα.</td></tr>`;
+    } else {
+      clubsTableBody.innerHTML = stats.clubs
+        .map(
+          (c) => `
+          <tr>
+            <td><strong>${escapeHtml(c.name)}</strong></td>
+            <td class="mono">${c.gold}</td>
+            <td class="mono">${c.silver}</td>
+            <td class="mono">${c.bronze}</td>
+            <td class="mono"><strong>${c.totalMedals}</strong></td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+  }
+}
+
+function renderSelectedAthlete(athletesList) {
+  const selectEl = document.getElementById("athlete-select");
+  const detailsEl = document.getElementById("selected-athlete-details");
+  const chartPanelEl = document.getElementById("athlete-chart-panel");
+  if (!selectEl || !detailsEl || !chartPanelEl) return;
+
+  if (athleteProgressChart) {
+    athleteProgressChart.destroy();
+    athleteProgressChart = null;
+  }
+
+  const rawVal = selectEl.value;
+  const idx = rawVal === "" ? -1 : Number(rawVal);
+  const athlete = idx >= 0 ? athletesList?.[idx] : null;
+
+  // Όταν δεν έχει επιλεγεί ακόμα αθλητής (καθαρή αρχική κατάσταση)
+  if (!athlete) {
+    detailsEl.innerHTML = `
+      <div class="athlete-empty-hint">
+        Αναζητήστε έναν αθλητή παραπάνω ή επιλέξτε κάποιον από το <strong>Top 10</strong> για να δείτε τα στατιστικά και την πορεία του.
+      </div>
+    `;
+
+    chartPanelEl.innerHTML = `
+      <h3 style="font-size:1rem;">Πορεία Επιδόσεων Αθλητή</h3>
+      <div class="athlete-chart-card athlete-chart-placeholder">
+        <p class="check-status" style="margin:0; text-align:center;">
+          Επιλέξτε αθλητή από την αναζήτηση ή το Top 10 αριστερά για να εμφανιστεί το γράφημα πορείας σε κλειστό/ανοιχτό χώρο, ανά κατηγορία τόξου και Α' ή Β' κατηγορία.
+        </p>
+      </div>
+    `;
+    return;
+  }
+
+  const { totalMedals } = getAthleteMedals(athlete);
+  const allEvents = getAllAthleteEvents(athlete);
+
+  // Αριστερά: KPIs & προσωπικά ρεκόρ ανά κατηγορία
+  const categoriesHtml = (athlete.categories || [])
+    .map(
+      (cat) => `
+      <div style="padding:0.65rem 0.8rem; border:1px solid var(--border); border-radius:10px; margin-bottom:0.55rem;">
+        <div style="display:flex; justify-content:space-between; gap:0.5rem; flex-wrap:wrap;">
+          <strong>${escapeHtml(cat.name)}</strong>
+          <span class="mono">PB: <strong>${escapeHtml(cat.personalBest)}</strong></span>
+        </div>
+        <div class="check-status" style="margin-top:0.2rem;">
+          Συμμετοχές: <span class="mono">${(cat.progress || []).length}</span>
+          ${cat.bestMatch ? ` · Καλύτερος αγώνας: ${escapeHtml(cat.bestMatch.matchName)} (${escapeHtml(cat.bestMatch.date)})` : ""}
+        </div>
+      </div>
+    `
+    )
+    .join("");
+
+  detailsEl.innerHTML = `
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-label">Μετάλλια</div>
+        <div class="kpi-value mono">${totalMedals}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Εμφανίσεις</div>
+        <div class="kpi-value mono">${athlete.appearances}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Νίκες (1η)</div>
+        <div class="kpi-value mono">${athlete.wins}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Βάθρα (1η–3η)</div>
+        <div class="kpi-value mono">${athlete.podiums}</div>
+      </div>
+    </div>
+
+    <div class="check-status" style="margin-bottom:0.75rem;">
+      Σύλλογοι: <strong>${escapeHtml((athlete.clubs || []).join(", ") || "-")}</strong>
+    </div>
+
+    ${categoriesHtml}
+  `;
+
+  // Δεξιά: Γράφημα Πορείας Επιλεγμένου Αθλητή
+  const availableBows = new Map();
+  const availableDivisions = new Set();
+  for (const ev of allEvents) {
+    availableBows.set(ev.bowType, ev.bowLabel);
+    availableDivisions.add(ev.division);
+  }
+
+  const bowOptionsHtml = [
+    `<option value="all">Όλα τα τόξα</option>`,
+    ...Array.from(availableBows.entries()).map(
+      ([val, label]) => `<option value="${escapeHtml(val)}">${escapeHtml(label)}</option>`
+    ),
+  ].join("");
+
+  const divisionOptionsHtml = [
+    `<option value="all">Α' & Β' Κατ.</option>`,
+    ...(availableDivisions.has("A") ? [`<option value="A">Α' Κατηγορία</option>`] : []),
+    ...(availableDivisions.has("B") ? [`<option value="B">Β' Κατηγορία</option>`] : []),
+  ].join("");
+
+  chartPanelEl.innerHTML = `
+    <h3 style="font-size:1rem;">Πορεία Επιδόσεων: ${escapeHtml(athlete.name)}</h3>
+    <div class="athlete-chart-card">
+      <div class="athlete-chart-header">
+        <span class="check-status" style="margin:0;">Φίλτρα διαγράμματος:</span>
+        <div class="athlete-chart-filters">
+          <select id="chart-venue-filter" class="select select-sm" aria-label="Χώρος αγώνων">
+            <option value="all">Indoor & Outdoor</option>
+            <option value="indoor">Κλειστός (Indoor)</option>
+            <option value="outdoor">Ανοιχτός (Outdoor)</option>
+          </select>
+          <select id="chart-bow-filter" class="select select-sm" aria-label="Είδος τόξου">
+            ${bowOptionsHtml}
+          </select>
+          <select id="chart-division-filter" class="select select-sm" aria-label="Α ή Β κατηγορία">
+            ${divisionOptionsHtml}
+          </select>
+        </div>
+      </div>
+      <div class="athlete-chart-wrap">
+        <canvas id="athlete-progress-canvas"></canvas>
+        <div id="athlete-chart-empty" class="check-status hidden" style="text-align:center; padding:2rem 0.5rem;">
+          Δεν υπάρχουν καταγραφές για τον επιλεγμένο συνδυασμό φίλτρων.
+        </div>
+      </div>
+    </div>
+  `;
+
+  const bowSelect = document.getElementById("chart-bow-filter");
+  if (bowSelect && availableBows.size === 1) {
+    const [onlyBow] = availableBows.keys();
+    bowSelect.value = onlyBow;
+  }
+
+  for (const filterId of ["chart-venue-filter", "chart-bow-filter", "chart-division-filter"]) {
+    document.getElementById(filterId)?.addEventListener("change", () => {
+      updateAthleteProgressChart(athlete);
+    });
+  }
+
+  updateAthleteProgressChart(athlete);
+}
+
+function setupTabs() {
+  const buttons = document.querySelectorAll(".tab-btn");
+  const athletesTab = document.getElementById("tab-athletes");
+  const clubsTab = document.getElementById("tab-clubs");
+
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      buttons.forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      const tab = btn.getAttribute("data-tab");
+      if (tab === "clubs") {
+        athletesTab?.classList.add("hidden");
+        clubsTab?.classList.remove("hidden");
+      } else {
+        clubsTab?.classList.add("hidden");
+        athletesTab?.classList.remove("hidden");
+      }
+    });
+  });
+}
+
+async function loadInitialData() {
+  try {
+    const indexRes = await fetch("./data/index.json", { cache: "no-store" });
+    if (indexRes.ok) {
+      const indexJson = await indexRes.json();
+      datasetMeta.lastCheck = indexJson.lastCheck || null;
+      datasetMeta.checkIntervalHours = Number(indexJson.checkIntervalHours || 6);
+
+      const chunkFiles = Array.isArray(indexJson.chunks)
+        ? indexJson.chunks.map((c) => c.file).filter(Boolean)
+        : ["./data/matches-2014-2024.json", "./data/matches-2025-2035.json"];
+
+      const chunkResults = await Promise.all(
+        chunkFiles.map(async (fileUrl) => {
+          try {
+            const res = await fetch(fileUrl, { cache: "no-store" });
+            if (!res.ok) return [];
+            const data = await res.json();
+            return Array.isArray(data) ? data : Array.isArray(data?.matches) ? data.matches : [];
+          } catch (chunkErr) {
+            console.warn(`Αποτυχία φόρτωσης πακέτου ${fileUrl}:`, chunkErr);
+            return [];
+          }
+        })
+      );
+
+      storedMatches = chunkResults.flat();
+    } else {
+      // Fallback σε περίπτωση που υπάρχει μόνο το ενιαίο data/matches.json
+      const response = await fetch("./data/matches.json", { cache: "no-store" });
+      if (response.ok) {
+        const json = await response.json();
+        datasetMeta.lastCheck = json.lastCheck || null;
+        datasetMeta.checkIntervalHours = Number(json.checkIntervalHours || 6);
+        storedMatches = Array.isArray(json.matches) ? json.matches : [];
+      }
+    }
+  } catch (err) {
+    console.warn("Δεν ήταν δυνατή η φόρτωση των δεδομένων αγώνων:", err);
+  }
+
+  renderNewMatchCheckStatus();
+  renderStatistics();
+}
+document.addEventListener("DOMContentLoaded", () => {
+  renderBanners();
+  renderNewMatchCheckStatus();
+  setupTabs();
+  setupAthleteSearchUI();
+
+  const searchForm = document.getElementById("match-search-form");
+  searchForm?.addEventListener("submit", handleMatchSearch);
+
+  const venueFilter = document.getElementById("venue-filter");
+  venueFilter?.addEventListener("change", renderStatistics);
+
+  const athleteSelect = document.getElementById("athlete-select");
+  athleteSelect?.addEventListener("change", () => {
+    renderSelectedAthlete(currentAthletesList);
+  });
+
+  void loadInitialData();
+});
