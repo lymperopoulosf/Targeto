@@ -21,8 +21,17 @@
   --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -66,8 +75,10 @@ h1, h2, h3, h4 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  min-height: 64px;
+  gap: 0.75rem;
+  min-height: 60px;
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
 }
 
 .brand {
@@ -79,6 +90,7 @@ h1, h2, h3, h4 {
   font-size: 1.15rem;
   text-decoration: none;
   color: var(--text);
+  flex-shrink: 0;
 }
 
 .target-dot {
@@ -93,36 +105,31 @@ h1, h2, h3, h4 {
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.9rem;
   font-size: 0.92rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .nav-links a {
   color: var(--text-muted);
   text-decoration: none;
   font-weight: 500;
+  padding: 0.35rem 0.25rem;
 }
 
 .nav-links a:hover {
   color: var(--primary-dark);
 }
 
-/* 3 Responsive Banners */
-.banners-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.85rem;
-  margin: 1.25rem 0;
-}
-
-@media (min-width: 768px) {
-  .banners-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
+/* 1 Ενιαίο Responsive Banner */
+.banner-single-wrap {
+  margin: 1.15rem 0;
 }
 
 .banner-card {
   display: block;
+  width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -138,21 +145,22 @@ h1, h2, h3, h4 {
   border-color: var(--primary);
 }
 
-.banner-card img {
+.banner-card img,
+.banner-single img {
   display: block;
   width: 100%;
-  height: 120px;
+  height: clamp(92px, 16vw, 150px);
   object-fit: cover;
 }
 
 .banner-placeholder {
-  height: 120px;
+  min-height: clamp(92px, 16vw, 130px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.75rem;
+  padding: 0.85rem 1rem;
   text-align: center;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   color: var(--text-muted);
   background: linear-gradient(135deg, var(--surface-muted), #ecfdf5);
 }
@@ -164,6 +172,15 @@ h1, h2, h3, h4 {
   padding: 1.25rem;
   box-shadow: var(--shadow);
   margin-bottom: 1.25rem;
+}
+
+.stats-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
 }
 
 .search-row {
@@ -179,12 +196,14 @@ h1, h2, h3, h4 {
   border-radius: 10px;
   border: 1px solid var(--border);
   padding: 0.65rem 0.9rem;
+  min-height: 44px;
 }
 
 .select-sm {
   font-size: 0.82rem;
   padding: 0.35rem 0.6rem;
   border-radius: 8px;
+  min-height: 36px;
 }
 
 .input, .select {
@@ -203,6 +222,10 @@ h1, h2, h3, h4 {
   background: var(--primary);
   color: #ffffff;
   border-color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
 }
 
 .btn:hover {
@@ -220,9 +243,10 @@ h1, h2, h3, h4 {
 }
 
 .check-status {
-  margin-top: 0.6rem;
+  margin-top: 0.65rem;
   font-size: 0.86rem;
   color: var(--text-muted);
+  word-break: break-word;
 }
 
 .check-status strong {
@@ -238,6 +262,7 @@ h1, h2, h3, h4 {
 
 .tab-btn {
   padding: 0.55rem 1rem;
+  min-height: 42px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -245,6 +270,7 @@ h1, h2, h3, h4 {
   font-weight: 600;
   font-size: 0.9rem;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .tab-btn.active {
@@ -257,6 +283,10 @@ h1, h2, h3, h4 {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.15rem;
+}
+
+.grid-col-min {
+  min-width: 0;
 }
 
 @media (min-width: 860px) {
@@ -282,6 +312,16 @@ h1, h2, h3, h4 {
   gap: 0.45rem;
 }
 
+.athlete-search-row .input {
+  min-width: 0;
+}
+
+.athlete-search-row .btn {
+  flex-shrink: 0;
+  min-width: 44px;
+  padding: 0.65rem 0.85rem;
+}
+
 .athlete-search-results {
   position: absolute;
   z-index: 30;
@@ -289,6 +329,7 @@ h1, h2, h3, h4 {
   right: 0;
   max-height: 260px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   margin: 0.3rem 0 0;
   padding: 0;
   list-style: none;
@@ -299,7 +340,7 @@ h1, h2, h3, h4 {
 }
 
 .athlete-search-results li {
-  padding: 0.55rem 0.75rem;
+  padding: 0.65rem 0.75rem;
   cursor: pointer;
   display: flex;
   justify-content: space-between;
@@ -348,11 +389,12 @@ h1, h2, h3, h4 {
 }
 
 .athlete-chart-placeholder {
-  min-height: 290px;
+  min-height: 260px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem;
+  padding: 1.25rem;
+  text-align: center;
   background: var(--surface-muted);
 }
 
@@ -388,7 +430,7 @@ h1, h2, h3, h4 {
 
 .kpi-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 0.65rem;
   margin: 0.75rem 0 1rem;
 }
@@ -412,7 +454,9 @@ h1, h2, h3, h4 {
 }
 
 .table-wrap {
+  width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--border);
   border-radius: 10px;
 }
@@ -461,9 +505,103 @@ th {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 
 .hidden {
   display: none !important;
+}
+
+/* Mobile Enhancements */
+@media (max-width: 767.98px) {
+  .container {
+    padding: 0 0.75rem;
+  }
+
+  .topbar-inner {
+    min-height: 54px;
+  }
+
+  .brand {
+    font-size: 1.05rem;
+  }
+
+  .brand-logo {
+    height: 30px;
+  }
+
+  .nav-links {
+    gap: 0.65rem;
+    font-size: 0.85rem;
+  }
+
+  .card {
+    padding: 0.95rem;
+    margin-bottom: 1rem;
+    border-radius: 10px;
+  }
+
+  h2 {
+    font-size: 1.22rem;
+  }
+
+  .search-row {
+    flex-direction: column;
+  }
+
+  .search-row .input,
+  .search-row .btn,
+  .stats-header-row .select {
+    width: 100%;
+  }
+
+  /* 16px font-size αποτρέπει το αυτόματο zoom στο iOS Safari */
+  .input,
+  .select {
+    font-size: 16px;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem;
+  }
+
+  .tab-btn {
+    width: 100%;
+    text-align: center;
+    padding: 0.55rem 0.6rem;
+    font-size: 0.86rem;
+  }
+
+  .kpi-row {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+  }
+
+  .kpi {
+    padding: 0.6rem 0.7rem;
+  }
+
+  .kpi-value {
+    font-size: 1.18rem;
+  }
+
+  th, td {
+    padding: 0.5rem 0.6rem;
+    font-size: 0.84rem;
+  }
+
+  .athlete-chart-card {
+    padding: 0.75rem;
+  }
+
+  .athlete-chart-wrap {
+    height: 245px;
+  }
+
+  .footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
