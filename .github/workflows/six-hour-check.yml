@@ -1,1 +1,37 @@
+name: Six-Hour Match Check Status
 
+on:
+  schedule:
+    # Κάθε 6 ώρες (00:00, 06:00, 12:00, 18:00 UTC)
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-status:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Update lastCheck timestamp
+        run: node scripts/sync-matches.mjs incremental --check-only
+
+      - name: Commit and push data/index.json if updated
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/index.json
+          if git diff --staged --quiet; then
+            echo "Καμία αλλαγή στο data/index.json."
+          else
+            git commit -m "chore: update 6h match check timestamp"
+            git push
+          fi
