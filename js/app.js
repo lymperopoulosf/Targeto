@@ -13,6 +13,7 @@ const BANNER_CONFIG = {
 };
 
 let storedMatches = [];
+let activeFilteredMatches = [];
 let datasetMeta = {
   lastCheck: null,
   checkIntervalHours: 6,
@@ -72,6 +73,59 @@ function getAthleteMedals(athlete) {
       : gold + silver + bronze;
 
   return { gold, silver, bronze, totalMedals };
+}
+
+function isChampionshipOrCupMatch(match) {
+  const searchable = [
+    match?.data?.match_type,
+    match?.match_type,
+    match?.data?.match_name,
+    match?.match_name,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  return /(πρωταθλημ|κυπελλ|championship|cup)/i.test(searchable);
+}
+
+function getEligibleAthleteAppearances(athlete, matchesPool = activeFilteredMatches) {
+  const eligibleMatchIds = new Set(
+    (matchesPool || [])
+      .filter((m) => m?.data && !isChampionshipOrCupMatch(m))
+      .map((m) => String(m?.matchId ?? m?.id ?? "").trim())
+      .filter(Boolean)
+  );
+
+  const progressEntries = [];
+  for (const cat of athlete?.categories || []) {
+    for (const ev of cat?.progress || []) {
+      progressEntries.push(ev);
+    }
+  }
+
+  if (progressEntries.length > 0 && eligibleMatchIds.size > 0) {
+    const matchedIds = new Set();
+    let fallbackCount = 0;
+
+    for (const ev of progressEntries) {
+      const mId = String(ev?.matchId ?? "").trim();
+      if (mId) {
+        if (eligibleMatchIds.has(mId)) {
+          matchedIds.add(mId);
+        }
+      } else {
+        const evText = `${ev?.matchName || ""} ${ev?.category || ""}`.toLowerCase();
+        if (!/(πρωταθλημ|κυπελλ|championship|cup)/i.test(evText)) {
+          fallbackCount += 1;
+        }
+      }
+    }
+
+    return matchedIds.size + fallbackCount;
+  }
+
+  return Number(athlete?.appearances ?? 0);
 }
 
 function getFilteredMatchesByVenue() {
@@ -264,7 +318,8 @@ async function handleMatchSearch(event) {
         <div class="check-status">
           Δεν ήταν δυνατή η ζωντανή ανάκτηση του αγώνα <strong class="mono">${escapeHtml(code)}</strong> από τον browser.
           Μπορείς να ελέγξεις απευθείας στο
-          <a href="https://velos.archery.org.gr/results" target="_blank" rel="noopener noreferrer">velos.archery.org.gr/results</a>.
+          <a href="https://velos.archery.org.gr/results" target="_blank" rel="noopener noreferrer">velos.archery.org.gr/results</a>
+          ή να προσθέσεις τα δεδομένα του αγώνα στα αρχεία δεδομένων (<span class="mono">data/</span>).
         </div>
       `;
     }
@@ -292,10 +347,11 @@ function renderAthleteSearchDropdown(query = "") {
   resultsList.innerHTML = matches
     .map(({ athlete, idx }) => {
       const { gold, silver, bronze, totalMedals } = getAthleteMedals(athlete);
+      const eligibleAppearances = getEligibleAthleteAppearances(athlete);
       const badgeText =
         totalMedals > 0
           ? `🥇${gold} 🥈${silver} 🥉${bronze} (${totalMedals})`
-          : `${athlete.appearances ?? 0} εμφ.`;
+          : `${eligibleAppearances} εμφ.`;
 
       return `
         <li data-idx="${idx}">
@@ -420,6 +476,7 @@ function renderTop10AthletesByMedals(athletesList) {
       athlete,
       idx,
       ...getAthleteMedals(athlete),
+      eligibleAppearances: getEligibleAthleteAppearances(athlete),
     }))
     .sort(
       (a, b) =>
@@ -427,7 +484,7 @@ function renderTop10AthletesByMedals(athletesList) {
         b.gold - a.gold ||
         b.silver - a.silver ||
         b.bronze - a.bronze ||
-        (b.athlete.appearances ?? 0) - (a.athlete.appearances ?? 0) ||
+        b.eligibleAppearances - a.eligibleAppearances ||
         String(a.athlete.name || "").localeCompare(String(b.athlete.name || ""), "el-GR")
     )
     .slice(0, 10);
@@ -612,6 +669,8 @@ function updateAthleteProgressChart(athlete) {
 
 function renderStatistics() {
   const filteredMatches = getFilteredMatchesByVenue();
+  activeFilteredMatches = filteredMatches;
+
   const stats = buildStatisticsForMatches(filteredMatches, {
     excludeChampionshipsOrCups: true,
   });
@@ -684,13 +743,14 @@ function renderStatistics() {
   // Top 10 αθλητών σε σύνολο μεταλλίων στα αριστερά
   renderTop10AthletesByMedals(currentAthletesList);
 
-  // Πίνακας μεταλλίων συλλόγων (χωρίς πρωταθλήματα & κύπελλα)
+  // Πίνακας μεταλλίων συλλόγων (εμφάνιση μόνο των 60 πρώτων, χωρίς αλλαγή υπολογισμών)
   const clubsTableBody = document.getElementById("clubs-table-body");
   if (clubsTableBody) {
-    if (stats.clubs.length === 0) {
+    const displayedClubs = (stats.clubs || []).slice(0, 60);
+    if (displayedClubs.length === 0) {
       clubsTableBody.innerHTML = `<tr><td colspan="5" class="check-status">Δεν υπάρχουν μετάλλια συλλόγων (εκτός πρωταθλημάτων/κυπέλλων) στα τρέχοντα δεδομένα.</td></tr>`;
     } else {
-      clubsTableBody.innerHTML = stats.clubs
+      clubsTableBody.innerHTML = displayedClubs
         .map(
           (c) => `
           <tr>
@@ -741,7 +801,13 @@ function renderSelectedAthlete(athletesList) {
     return;
   }
 
-  const { totalMedals } = getAthleteMedals(athlete);
+  const { gold, totalMedals } = getAthleteMedals(athlete);
+  const eligibleAppearances = getEligibleAthleteAppearances(athlete);
+  const goldCount = gold || Number(athlete.wins ?? 0);
+  const successRateInt =
+    eligibleAppearances > 0
+      ? Math.round((totalMedals / eligibleAppearances) * 100)
+      : 0;
   const allEvents = getAllAthleteEvents(athlete);
 
   // Αριστερά: KPIs & προσωπικά ρεκόρ ανά κατηγορία
@@ -770,15 +836,15 @@ function renderSelectedAthlete(athletesList) {
       </div>
       <div class="kpi">
         <div class="kpi-label">Εμφανίσεις</div>
-        <div class="kpi-value mono">${athlete.appearances}</div>
+        <div class="kpi-value mono">${eligibleAppearances}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Νίκες (1η)</div>
-        <div class="kpi-value mono">${athlete.wins}</div>
+        <div class="kpi-label">Χρυσά</div>
+        <div class="kpi-value mono">${goldCount}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Βάθρα (1η–3η)</div>
-        <div class="kpi-value mono">${athlete.podiums}</div>
+        <div class="kpi-label">% Επιτυχιών</div>
+        <div class="kpi-value mono">${successRateInt}%</div>
       </div>
     </div>
 
