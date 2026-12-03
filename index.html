@@ -3,6 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+
+  <!-- iPhone / iOS -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Στατιστικά Τοξοβολίας" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2" />
+
+  <!-- Android / Web App Manifest -->
+  <link rel="manifest" href="/manifest.webmanifest?v=2" />
+
   <title>Targeto</title>
   <link rel="stylesheet" href="./css/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -16,26 +27,20 @@
       </a>
       <nav class="nav-links">
         <a href="./index.html">Αρχική</a>
-        <a href="./legal.html">Terms & Privacy</a>
+        <a href="./legal.html">Terms &amp; Privacy</a>
       </nav>
     </div>
   </header>
 
   <main class="container">
-    <!-- 3 Responsive Banners -->
-    <section aria-label="Banners" class="banners-grid">
-      <a id="banner-1" href="#" target="_blank" rel="noopener noreferrer" class="banner-card">
-        <div class="banner-placeholder">Banner 1 — τοποθέτησε εικόνα στο <code>assets/banners/banner-1.jpg</code></div>
-      </a>
-      <a id="banner-2" href="#" target="_blank" rel="noopener noreferrer" class="banner-card">
-        <div class="banner-placeholder">Banner 2 — τοποθέτησε εικόνα στο <code>assets/banners/banner-2.jpg</code></div>
-      </a>
-      <a id="banner-3" href="#" target="_blank" rel="noopener noreferrer" class="banner-card">
-        <div class="banner-placeholder">Banner 3 — τοποθέτησε εικόνα στο <code>assets/banners/banner-3.jpg</code></div>
+    <!-- 1 Ενιαίο Responsive Banner -->
+    <section aria-label="Banner" class="banner-single-wrap">
+      <a id="banner-1" href="#" target="_blank" rel="noopener noreferrer" class="banner-card banner-single">
+        <div class="banner-placeholder">Banner — τοποθέτησε εικόνα στο <code>assets/banners/banner-1.jpg</code></div>
       </a>
     </section>
 
-    <!-- Live Score με κωδικό αγώνα & ένδειξη ελέγχου από κάτω -->
+    <!-- Live Score με κωδικό αγώνα & ένδειξη τελευταίου αγώνα από κάτω -->
     <section id="live-section" class="card">
       <h2>Live Score Αγώνα</h2>
       <p class="check-status" style="margin-top:0;">
@@ -54,9 +59,9 @@
         <button type="submit" class="btn">Αναζήτηση Αγώνα</button>
       </form>
 
-      <!-- Αναγραφή ελέγχου νέων αγώνων κάτω από το πεδίο εισαγωγής -->
-      <div id="new-match-check-info" class="check-status">
-        Νέοι αγώνες: Φόρτωση κατάστασης...
+      <!-- Αναγραφή τελευταίου αγώνα κάτω από το πεδίο εισαγωγής -->
+      <div id="new-match-check-info" class="check-status" aria-live="polite">
+        Τελευταίος αγώνας: — Περιοχή: — Είδος: —
       </div>
 
       <div id="live-match-output" style="margin-top:1rem;"></div>
@@ -64,11 +69,11 @@
 
     <!-- Στατιστικά Αθλητών & Μετάλλια Συλλόγων -->
     <section id="stats-section" class="card">
-      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:0.75rem;">
+      <div class="stats-header-row">
         <div>
-          <h2 style="margin-bottom:0.15rem;">Στατιστικά & Μετάλλια</h2>
+          <h2 style="margin-bottom:0.15rem;">Στατιστικά &amp; Μετάλλια</h2>
           <div class="check-status" style="margin-top:0;">
-            Στατιστικά Αθλητών & Συλλόγων (Εξαιρούνται πρωταθλήματα & κύπελλα λόγω Ολυμπιακών γύρων)
+            Στατιστικά Αθλητών &amp; Συλλόγων (Εξαιρούνται πρωταθλήματα &amp; κύπελλα λόγω Ολυμπιακών γύρων)
           </div>
         </div>
         <select id="venue-filter" class="select" aria-label="Φίλτρο αγωνιστικού χώρου">
@@ -88,10 +93,10 @@
       <!-- Καρτέλα Ενήλικων Αθλητών -->
       <div id="tab-athletes" class="grid-2">
         <!-- Αριστερή στήλη: Αναζήτηση αθλητή, λεπτομέρειες επιλεγμένου & Top 10 σε σύνολο μεταλλίων -->
-        <div>
+        <div class="grid-col-min">
           <div class="athlete-search-box" id="athlete-search-box">
             <label for="athlete-search-input" class="athlete-search-label">
-              Αναζήτηση & Επιλογή Αθλητή / Αθλήτριας
+              Αναζήτηση &amp; Επιλογή Αθλητή / Αθλήτριας
             </label>
             <div class="athlete-search-row">
               <input
@@ -139,7 +144,7 @@
         </div>
 
         <!-- Δεξιά στήλη: Γράφημα Πορείας Επιλεγμένου Αθλητή -->
-        <div id="athlete-chart-panel"></div>
+        <div id="athlete-chart-panel" class="grid-col-min"></div>
       </div>
 
       <!-- Καρτέλα Μεταλλίων Συλλόγων -->
@@ -164,8 +169,8 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>Targeto | Τοξοβολία - Live Score & Στατιστικά</span>
-      <a href="./legal.html">Terms & Privacy</a>
+      <span>Targeto | Τοξοβολία - Live Score &amp; Στατιστικά</span>
+      <a href="./legal.html">Terms &amp; Privacy</a>
     </div>
   </footer>
 
