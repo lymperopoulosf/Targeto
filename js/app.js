@@ -2,31 +2,15 @@
 import { buildStatisticsForMatches } from "./stats-engine.js";
 import { fetchLiveMatchById, processMatchData } from "./match-processor.js";
 
-// Ρύθμιση των 3 Responsive Banners (χωρίς admin panel)
-// Βάλε τις εικόνες σου π.χ. στο assets/banners/banner-1.jpg κ.λπ. και όρισε το URL προορισμού
-const BANNERS_CONFIG = [
-  {
-    id: "banner-1",
-    imageUrl: "",
-    targetUrl: "", // π.χ. "https://example.com",
-    alt: "",
-    placeholderText: "Targeto",
-  },
-  {
-    id: "banner-2",
-    imageUrl: "",
-    targetUrl: "",
-    alt: "Banner 2",
-    placeholderText: "Τοξοβολία",
-  },
-  {
-    id: "banner-3",
-    imageUrl: "",
-    targetUrl: "",
-    alt: "Banner 3",
-    placeholderText: "Για Όλους",
-  },
-];
+// Ρύθμιση ενιαίου Responsive Banner (χωρίς admin panel)
+// Βάλε την εικόνα σου π.χ. στο assets/banners/banner-1.jpg και όρισε το URL προορισμού
+const BANNER_CONFIG = {
+  id: "banner-1",
+  imageUrl: "",
+  targetUrl: "", // π.χ. "https://example.com"
+  alt: "Targeto",
+  placeholderText: "Targeto — Τοξοβολία για Όλους",
+};
 
 let storedMatches = [];
 let datasetMeta = {
@@ -41,25 +25,23 @@ let searchUiInitialized = false;
 let athleteProgressChart = null;
 
 function renderBanners() {
-  for (const cfg of BANNERS_CONFIG) {
-    const el = document.getElementById(cfg.id);
-    if (!el) continue;
+  const el = document.getElementById(BANNER_CONFIG.id);
+  if (!el) return;
 
-    if (cfg.targetUrl) {
-      el.setAttribute("href", cfg.targetUrl);
-      el.setAttribute("target", "_blank");
-      el.setAttribute("rel", "noopener noreferrer");
-    } else {
-      el.setAttribute("href", "#live-section");
-      el.removeAttribute("target");
-      el.removeAttribute("rel");
-    }
+  if (BANNER_CONFIG.targetUrl) {
+    el.setAttribute("href", BANNER_CONFIG.targetUrl);
+    el.setAttribute("target", "_blank");
+    el.setAttribute("rel", "noopener noreferrer");
+  } else {
+    el.setAttribute("href", "#live-section");
+    el.removeAttribute("target");
+    el.removeAttribute("rel");
+  }
 
-    if (cfg.imageUrl) {
-      el.innerHTML = `<img src="${escapeHtml(cfg.imageUrl)}" alt="${escapeHtml(cfg.alt)}" loading="lazy" />`;
-    } else {
-      el.innerHTML = `<div class="banner-placeholder">${escapeHtml(cfg.placeholderText)}</div>`;
-    }
+  if (BANNER_CONFIG.imageUrl) {
+    el.innerHTML = `<img src="${escapeHtml(BANNER_CONFIG.imageUrl)}" alt="${escapeHtml(BANNER_CONFIG.alt)}" loading="lazy" />`;
+  } else {
+    el.innerHTML = `<div class="banner-placeholder">${escapeHtml(BANNER_CONFIG.placeholderText)}</div>`;
   }
 }
 
@@ -119,37 +101,69 @@ function getFilteredMatchesByVenue() {
   });
 }
 
-function formatAthensDateTime(isoOrDate) {
-  if (!isoOrDate) return "Δεν έχει καταγραφεί έλεγχος";
-  const date = new Date(isoOrDate);
-  if (Number.isNaN(date.getTime())) return String(isoOrDate);
+function detectMatchKind(match) {
+  const rawType = String(match?.data?.match_type || match?.match_type || "").trim();
+  const searchable = [
+    rawType,
+    match?.data?.match_name,
+    match?.match_name,
+    match?.data?.match_location,
+    match?.match_location,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
 
-  return new Intl.DateTimeFormat("el-GR", {
-    timeZone: "Europe/Athens",
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+  if (/(κ\s*\.\s*χ|indoor|κλειστ|γυμναστ|18\s*m|18\s*μ)/i.test(searchable)) {
+    return "Indoor";
+  }
+  if (/(α\s*\.\s*χ|outdoor|ανοιχτ|field|70\s*m|70\s*μ|50\s*m|50\s*μ)/i.test(searchable)) {
+    return "Outdoor";
+  }
+  return rawType || "—";
+}
+
+function getLatestMatchRecord(matches) {
+  if (!Array.isArray(matches) || matches.length === 0) return null;
+
+  let best = null;
+  let bestNum = -Infinity;
+
+  for (const m of matches) {
+    const idStr = String(m?.matchId ?? m?.id ?? "").trim();
+    const num = Number(idStr);
+    if (Number.isFinite(num)) {
+      if (num >= bestNum) {
+        bestNum = num;
+        best = m;
+      }
+    } else if (!best) {
+      best = m;
+    }
+  }
+
+  return best || matches[matches.length - 1];
 }
 
 function renderNewMatchCheckStatus() {
   const targetEl = document.getElementById("new-match-check-info");
   if (!targetEl) return;
 
-  const intervalHours = datasetMeta.checkIntervalHours || 6;
-  const formattedLast = formatAthensDateTime(datasetMeta.lastCheck);
-
-  let nextCheckText = `κάθε ${intervalHours} ώρες`;
-  if (datasetMeta.lastCheck) {
-    const base = new Date(datasetMeta.lastCheck);
-    if (!Number.isNaN(base.getTime())) {
-      const nextDate = new Date(base.getTime() + intervalHours * 60 * 60 * 1000);
-      nextCheckText = formatAthensDateTime(nextDate);
-    }
+  const latest = getLatestMatchRecord(storedMatches);
+  if (!latest) {
+    targetEl.textContent = "Τελευταίος αγώνας: — Περιοχή: — Είδος: —";
+    return;
   }
 
+  const matchId = String(latest?.matchId ?? latest?.id ?? "—").trim() || "—";
+  const location =
+    String(latest?.data?.match_location || latest?.match_location || "").trim() || "—";
+  const kind = detectMatchKind(latest);
+
   targetEl.innerHTML =
-    `Έλεγχος δημιουργίας νέων αγώνων (κάθε <strong>${escapeHtml(intervalHours)} ώρες</strong>): ` +
-    `Τελευταίος έλεγχος <strong>${escapeHtml(formattedLast)}</strong> · Επόμενος εκτιμώμενος έλεγχος: <strong>${escapeHtml(nextCheckText)}</strong>.`;
+    `Τελευταίος αγώνας: <strong class="mono">${escapeHtml(matchId)}</strong> ` +
+    `Περιοχή: <strong>${escapeHtml(location)}</strong> ` +
+    `Είδος: <strong>${escapeHtml(kind)}</strong>`;
 }
 
 function renderMatchResult(matchId, data) {
@@ -250,8 +264,7 @@ async function handleMatchSearch(event) {
         <div class="check-status">
           Δεν ήταν δυνατή η ζωντανή ανάκτηση του αγώνα <strong class="mono">${escapeHtml(code)}</strong> από τον browser.
           Μπορείς να ελέγξεις απευθείας στο
-          <a href="https://velos.archery.org.gr/results" target="_blank" rel="noopener noreferrer">velos.archery.org.gr/results</a>
-          ή να προσθέσεις τα δεδομένα του αγώνα στο <span class="mono">data/matches.json</span>.
+          <a href="https://velos.archery.org.gr/results" target="_blank" rel="noopener noreferrer">velos.archery.org.gr/results</a>.
         </div>
       `;
     }
@@ -906,6 +919,7 @@ async function loadInitialData() {
   renderNewMatchCheckStatus();
   renderStatistics();
 }
+
 document.addEventListener("DOMContentLoaded", () => {
   renderBanners();
   renderNewMatchCheckStatus();
