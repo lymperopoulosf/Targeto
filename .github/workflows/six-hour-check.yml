@@ -1,4 +1,4 @@
-name: Six-Hour Match Check Status
+name: Six-Hour Match Check & Sync
 
 on:
   schedule:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  check-status:
+  sync-matches:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,17 +21,17 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Update lastCheck timestamp
-        run: node scripts/sync-matches.mjs incremental --check-only
+      - name: Sync new matches
+        run: node scripts/sync-matches.mjs incremental
 
-      - name: Commit and push data/index.json if updated
+      - name: Commit and push data updates if any
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/index.json
+          git add data/
           if git diff --staged --quiet; then
-            echo "Καμία αλλαγή στο data/index.json."
+            echo "Καμία νέα αλλαγή στα δεδομένα αγώνων."
           else
-            git commit -m "chore: update 6h match check timestamp"
+            git commit -m "chore: sync new matches (6h check)"
             git push
           fi
