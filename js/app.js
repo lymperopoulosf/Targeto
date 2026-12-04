@@ -12,6 +12,15 @@ const BANNER_CONFIG = {
   placeholderText: "Targeto — Τοξοβολία για Όλους",
 };
 
+const TOP10_MIN_APPEARANCES = 25;
+
+// Συντελεστές κατάταξης Top 10 (ποσοστό επιτυχίας, χρυσά μετάλλια, φθίνουσα αξία συνολικών μεταλλίων)
+const TOP10_SCORE_WEIGHTS = {
+  successRate: 0.65,
+  gold: 1.2,
+  totalMedalsSqrt: 2.5,
+};
+
 let storedMatches = [];
 let activeFilteredMatches = [];
 let datasetMeta = {
@@ -126,6 +135,70 @@ function getEligibleAthleteAppearances(athlete, matchesPool = activeFilteredMatc
   }
 
   return Number(athlete?.appearances ?? 0);
+}
+
+function isDivisionAMatchOrCategory(ev, cat) {
+  const divCode = String(ev?.division || cat?.division || "")
+    .trim()
+    .toUpperCase();
+  if (divCode === "A" || divCode === "Α") return true;
+  if (divCode === "B" || divCode === "Β") return false;
+
+  const text = `${ev?.category || ""} ${cat?.name || ""} ${ev?.divisionLabel || ""} ${cat?.divisionLabel || ""}`
+    .toLowerCase()
+    .trim();
+
+  if (/\bβ['\s.]*|\bβ\s*κατ/i.test(text) && !/\bα['\s.]*|\bα\s*κατ/i.test(text)) {
+    return false;
+  }
+
+  return /\bα['\s.]*|\bα\s*κατ|open|ανδρ|γυναικ/i.test(text);
+}
+
+function hasMedalInDivisionA(athlete) {
+  const eligibleMatchIds = new Set(
+    (activeFilteredMatches || [])
+      .filter((m) => m?.data && !isChampionshipOrCupMatch(m))
+      .map((m) => String(m?.matchId ?? m?.id ?? "").trim())
+      .filter(Boolean)
+  );
+
+  for (const cat of athlete?.categories || []) {
+    for (const ev of cat?.progress || []) {
+      const mId = String(ev?.matchId ?? "").trim();
+      if (eligibleMatchIds.size > 0 && mId && !eligibleMatchIds.has(mId)) {
+        continue;
+      }
+
+      if (!isDivisionAMatchOrCategory(ev, cat)) {
+        continue;
+      }
+
+      const rankNum = Number(ev?.rank);
+      const isMedal =
+        Boolean(ev?.medal) ||
+        Boolean(ev?.isMedal) ||
+        (Number.isFinite(rankNum) && rankNum >= 1 && rankNum <= 3);
+
+      if (isMedal) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+function computeTop10CompositeScore({ exactSuccessRate, gold, totalMedals }) {
+  const safeGold = Math.max(0, Number(gold) || 0);
+  const safeTotal = Math.max(0, Number(totalMedals) || 0);
+  const safeRate = Math.max(0, Number(exactSuccessRate) || 0);
+
+  return (
+    TOP10_SCORE_WEIGHTS.successRate * safeRate +
+    TOP10_SCORE_WEIGHTS.gold * safeGold +
+    TOP10_SCORE_WEIGHTS.totalMedalsSqrt * Math.sqrt(safeTotal)
+  );
 }
 
 function getFilteredMatchesByVenue() {
@@ -467,31 +540,61 @@ function renderTop10AthletesByMedals(athletesList) {
   if (!top10Body) return;
 
   if (!Array.isArray(athletesList) || athletesList.length === 0) {
-    top10Body.innerHTML = `<tr><td colspan="6" class="check-status">Δεν υπάρχουν δεδομένα μεταλλίων αθλητών.</td></tr>`;
+    top10Body.innerHTML = `<tr><td colspan="7" class="check-status">Δεν υπάρχουν δεδομένα μεταλλίων αθλητών.</td></tr>`;
     return;
   }
 
   const ranked = athletesList
-    .map((athlete, idx) => ({
-      athlete,
-      idx,
-      ...getAthleteMedals(athlete),
-      eligibleAppearances: getEligibleAthleteAppearances(athlete),
-    }))
+    .map((athlete, idx) => {
+      const medals = getAthleteMedals(athlete);
+      const eligibleAppearances = getEligibleAthleteAppearances(athlete);
+      const successRate =
+        eligibleAppearances > 0
+          ? Math.round((medals.totalMedals / eligibleAppearances) * 100)
+          : 0;
+      const exactSuccessRate =
+        eligibleAppearances > 0 ? (medals.totalMedals / eligibleAppearances) * 100 : 0;
+      const compositeScore = computeTop10CompositeScore({
+        exactSuccessRate,
+        gold: medals.gold,
+        totalMedals: medals.totalMedals,
+      });
+
+      return {
+        athlete,
+        idx,
+        ...medals,
+        eligibleAppearances,
+        successRate,
+        exactSuccessRate,
+        compositeScore,
+        hasDivisionAMedal: hasMedalInDivisionA(athlete),
+      };
+    })
+    .filter(
+      (entry) =>
+        entry.eligibleAppearances >= TOP10_MIN_APPEARANCES && entry.hasDivisionAMedal
+    )
     .sort(
       (a, b) =>
+        b.compositeScore - a.compositeScore ||
+        b.exactSuccessRate - a.exactSuccessRate ||
         b.totalMedals - a.totalMedals ||
         b.gold - a.gold ||
         b.silver - a.silver ||
         b.bronze - a.bronze ||
-        b.eligibleAppearances - a.eligibleAppearances ||
         String(a.athlete.name || "").localeCompare(String(b.athlete.name || ""), "el-GR")
     )
     .slice(0, 10);
 
+  if (ranked.length === 0) {
+    top10Body.innerHTML = `<tr><td colspan="7" class="check-status">Δεν υπάρχουν αθλητές που πληρούν τα κριτήρια κατάταξης.</td></tr>`;
+    return;
+  }
+
   top10Body.innerHTML = ranked
     .map(
-      ({ athlete, idx, gold, silver, bronze, totalMedals }, rankPos) => `
+      ({ athlete, idx, gold, silver, bronze, totalMedals, successRate }, rankPos) => `
       <tr class="clickable-row" data-idx="${idx}" title="Κλικ για προβολή αθλητή">
         <td class="mono">${rankPos + 1}</td>
         <td><strong>${escapeHtml(athlete.name)}</strong></td>
@@ -499,6 +602,7 @@ function renderTop10AthletesByMedals(athletesList) {
         <td class="mono">${silver}</td>
         <td class="mono">${bronze}</td>
         <td class="mono"><strong>${totalMedals}</strong></td>
+        <td class="mono"><strong>${successRate}%</strong></td>
       </tr>
     `
     )
@@ -740,7 +844,7 @@ function renderStatistics() {
     renderSelectedAthlete(currentAthletesList);
   }
 
-  // Top 10 αθλητών σε σύνολο μεταλλίων στα αριστερά
+  // Top 10 αθλητών βάσει σύνθετου συντελεστή στα αριστερά
   renderTop10AthletesByMedals(currentAthletesList);
 
   // Πίνακας μεταλλίων συλλόγων (εμφάνιση μόνο των 60 πρώτων, χωρίς αλλαγή υπολογισμών)
