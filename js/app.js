@@ -21,6 +21,14 @@ const TOP10_SCORE_WEIGHTS = {
   totalMedalsSqrt: 2.5,
 };
 
+const LIVE_MATCH_REFRESH_MS = 2 * 60 * 1000; // Αυτόματη ανανέωση επιλεγμένου αγώνα κάθε 2 λεπτά
+const COMPACT_TD_STYLE = "padding: 0.34rem 0.35rem; font-size: 0.78rem;";
+const COMPACT_TH_STYLE = "padding: 0.38rem 0.35rem; font-size: 0.78rem;";
+
+let activeLiveMatchCode = "";
+let liveMatchRefreshTimerId = null;
+let liveMatchRefreshInFlight = false;
+
 let storedMatches = [];
 let activeFilteredMatches = [];
 let datasetMeta = {
@@ -293,7 +301,80 @@ function renderNewMatchCheckStatus() {
     `Είδος: <strong>${escapeHtml(kind)}</strong>`;
 }
 
-function renderMatchResult(matchId, data) {
+function stopLiveMatchAutoRefresh() {
+  if (liveMatchRefreshTimerId !== null) {
+    window.clearInterval(liveMatchRefreshTimerId);
+    liveMatchRefreshTimerId = null;
+  }
+}
+
+function formatGreekTime(dateObj = new Date()) {
+  try {
+    return dateObj.toLocaleTimeString("el-GR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+  } catch (_err) {
+    return dateObj.toTimeString().slice(0, 8);
+  }
+}
+
+async function resolveMatchDataByCode(code) {
+  const cleanCode = String(code || "").trim();
+  if (!cleanCode) return { data: null, source: "none" };
+
+  try {
+    const liveData = await fetchLiveMatchById(cleanCode);
+    if (liveData) {
+      return { data: liveData, source: "live" };
+    }
+  } catch (_liveError) {
+    // Εφεδρική αναζήτηση στα τοπικά αποθηκευμένα δεδομένα αγώνων
+  }
+
+  const localMatch = storedMatches.find(
+    (m) => String(m.matchId || m.id || "").trim() === cleanCode
+  );
+  if (localMatch?.data) {
+    const processedLocal = processMatchData(localMatch.data) || localMatch.data;
+    return { data: processedLocal, source: "local" };
+  }
+
+  return { data: null, source: "none" };
+}
+
+async function pollActiveLiveMatch() {
+  if (!activeLiveMatchCode || liveMatchRefreshInFlight) return;
+  if (document.visibilityState === "hidden") return;
+
+  liveMatchRefreshInFlight = true;
+  try {
+    const { data } = await resolveMatchDataByCode(activeLiveMatchCode);
+    if (data && activeLiveMatchCode) {
+      renderMatchResult(activeLiveMatchCode, data, {
+        updatedAt: formatGreekTime(new Date()),
+        autoRefreshActive: true,
+      });
+    }
+  } catch (err) {
+    console.warn("Αποτυχία αυτόματης ανανέωσης αγώνα:", err);
+  } finally {
+    liveMatchRefreshInFlight = false;
+  }
+}
+
+function startLiveMatchAutoRefresh(code) {
+  stopLiveMatchAutoRefresh();
+  activeLiveMatchCode = String(code || "").trim();
+  if (!activeLiveMatchCode) return;
+
+  liveMatchRefreshTimerId = window.setInterval(() => {
+    void pollActiveLiveMatch();
+  }, LIVE_MATCH_REFRESH_MS);
+}
+
+function renderMatchResult(matchId, data, options = {}) {
   const container = document.getElementById("live-match-output");
   if (!container) return;
 
@@ -302,19 +383,24 @@ function renderMatchResult(matchId, data) {
     return;
   }
 
+  const updatedAtText = options?.updatedAt ? ` · Ενημέρωση: <span class="mono">${escapeHtml(options.updatedAt)}</span>` : "";
+  const refreshNoteText = options?.autoRefreshActive
+    ? ` · Αυτόματη ανανέωση πίνακα κάθε 2 λεπτά`
+    : "";
+
   const leaguesHtml = (data.leagues || [])
     .map((league) => {
       const rowsHtml = (league.players || [])
         .map(
           (p) => `
           <tr>
-            <td class="mono">${escapeHtml(p.rank ?? "-")}</td>
-            <td><strong>${escapeHtml(p.name)}</strong></td>
-            <td>${escapeHtml(p.team || "-")}</td>
-            <td class="mono">${escapeHtml(p.target || "-")}</td>
-            <td class="mono"><strong>${escapeHtml(p.score ?? 0)}</strong></td>
-            <td class="mono">${escapeHtml(p.tens ?? 0)}</td>
-            <td class="mono">${escapeHtml(p.nines ?? 0)}</td>
+            <td class="mono" style="${COMPACT_TD_STYLE}">${escapeHtml(p.rank ?? "-")}</td>
+            <td style="${COMPACT_TD_STYLE} overflow-wrap:anywhere;"><strong>${escapeHtml(p.name)}</strong></td>
+            <td style="${COMPACT_TD_STYLE} overflow-wrap:anywhere;">${escapeHtml(p.team || "-")}</td>
+            <td class="mono" style="${COMPACT_TD_STYLE}">${escapeHtml(p.target || "-")}</td>
+            <td class="mono" style="${COMPACT_TD_STYLE}"><strong>${escapeHtml(p.score ?? 0)}</strong></td>
+            <td class="mono" style="${COMPACT_TD_STYLE}">${escapeHtml(p.tens ?? 0)}</td>
+            <td class="mono" style="${COMPACT_TD_STYLE}">${escapeHtml(p.nines ?? 0)}</td>
           </tr>
         `
         )
@@ -327,13 +413,13 @@ function renderMatchResult(matchId, data) {
             <table>
               <thead>
                 <tr>
-                  <th>Θέση</th>
-                  <th>Αθλητής</th>
-                  <th>Σύλλογος</th>
-                  <th>Στόχος</th>
-                  <th>Σκορ</th>
-                  <th>10s</th>
-                  <th>9s</th>
+                  <th style="${COMPACT_TH_STYLE}">Θέση</th>
+                  <th style="${COMPACT_TH_STYLE}">Αθλητής</th>
+                  <th style="${COMPACT_TH_STYLE}">Σύλλογος</th>
+                  <th style="${COMPACT_TH_STYLE}">Στόχος</th>
+                  <th style="${COMPACT_TH_STYLE}">Σκορ</th>
+                  <th style="${COMPACT_TH_STYLE}">10s</th>
+                  <th style="${COMPACT_TH_STYLE}">9s</th>
                 </tr>
               </thead>
               <tbody>${rowsHtml}</tbody>
@@ -353,6 +439,8 @@ function renderMatchResult(matchId, data) {
             Κωδικός: <span class="mono">${escapeHtml(matchId)}</span>
             ${data.match_date ? ` · Ημερομηνία: ${escapeHtml(data.match_date)}` : ""}
             ${data.match_location ? ` · Τοποθεσία: ${escapeHtml(data.match_location)}` : ""}
+            ${updatedAtText}
+            ${refreshNoteText}
           </div>
         </div>
       </div>
@@ -368,34 +456,32 @@ async function handleMatchSearch(event) {
   const code = String(input?.value || "").trim();
 
   if (!code) return;
+  stopLiveMatchAutoRefresh();
+
   if (output) {
     output.innerHTML = `<div class="check-status">Αναζήτηση αγώνα με κωδικό <strong class="mono">${escapeHtml(code)}</strong>...</div>`;
   }
 
-  try {
-    const liveData = await fetchLiveMatchById(code);
-    renderMatchResult(code, liveData);
+  const { data } = await resolveMatchDataByCode(code);
+  if (data) {
+    renderMatchResult(code, data, {
+      updatedAt: formatGreekTime(new Date()),
+      autoRefreshActive: true,
+    });
+    startLiveMatchAutoRefresh(code);
     return;
-  } catch (_liveError) {
-    const localMatch = storedMatches.find(
-      (m) => String(m.matchId || m.id || "").trim() === code
-    );
-    if (localMatch?.data) {
-      const processedLocal = processMatchData(localMatch.data) || localMatch.data;
-      renderMatchResult(code, processedLocal);
-      return;
-    }
+  }
 
-    if (output) {
-      output.innerHTML = `
-        <div class="check-status">
-          Δεν ήταν δυνατή η ζωντανή ανάκτηση του αγώνα <strong class="mono">${escapeHtml(code)}</strong> από τον browser.
-          Μπορείς να ελέγξεις απευθείας στο
-          <a href="https://velos.archery.org.gr/results" target="_blank" rel="noopener noreferrer">velos.archery.org.gr/results</a>
-          ή να προσθέσεις τα δεδομένα του αγώνα στα αρχεία δεδομένων (<span class="mono">data/</span>).
-        </div>
-      `;
-    }
+  activeLiveMatchCode = "";
+  if (output) {
+    output.innerHTML = `
+      <div class="check-status">
+        Δεν ήταν δυνατή η ζωντανή ανάκτηση του αγώνα <strong class="mono">${escapeHtml(code)}</strong> από τον browser.
+        Μπορείς να ελέγξεις απευθείας στο
+        <a href="https://velos.archery.org.gr/results" target="_blank" rel="noopener noreferrer">velos.archery.org.gr/results</a>
+        ή να προσθέσεις τα δεδομένα του αγώνα στα αρχεία δεδομένων (<span class="mono">data/</span>).
+      </div>
+    `;
   }
 }
 
@@ -596,13 +682,13 @@ function renderTop10AthletesByMedals(athletesList) {
     .map(
       ({ athlete, idx, gold, silver, bronze, totalMedals, successRate }, rankPos) => `
       <tr class="clickable-row" data-idx="${idx}" title="Κλικ για προβολή αθλητή">
-        <td class="mono">${rankPos + 1}</td>
-        <td><strong>${escapeHtml(athlete.name)}</strong></td>
-        <td class="mono">${gold}</td>
-        <td class="mono">${silver}</td>
-        <td class="mono">${bronze}</td>
-        <td class="mono"><strong>${totalMedals}</strong></td>
-        <td class="mono"><strong>${successRate}%</strong></td>
+        <td class="mono" style="${COMPACT_TD_STYLE}">${rankPos + 1}</td>
+        <td style="${COMPACT_TD_STYLE} overflow-wrap:anywhere;"><strong>${escapeHtml(athlete.name)}</strong></td>
+        <td class="mono" style="${COMPACT_TD_STYLE}">${gold}</td>
+        <td class="mono" style="${COMPACT_TD_STYLE}">${silver}</td>
+        <td class="mono" style="${COMPACT_TD_STYLE}">${bronze}</td>
+        <td class="mono" style="${COMPACT_TD_STYLE}"><strong>${totalMedals}</strong></td>
+        <td class="mono" style="${COMPACT_TD_STYLE}"><strong>${successRate}%</strong></td>
       </tr>
     `
     )
@@ -858,11 +944,11 @@ function renderStatistics() {
         .map(
           (c) => `
           <tr>
-            <td><strong>${escapeHtml(c.name)}</strong></td>
-            <td class="mono">${c.gold}</td>
-            <td class="mono">${c.silver}</td>
-            <td class="mono">${c.bronze}</td>
-            <td class="mono"><strong>${c.totalMedals}</strong></td>
+            <td style="${COMPACT_TD_STYLE} overflow-wrap:anywhere;"><strong>${escapeHtml(c.name)}</strong></td>
+            <td class="mono" style="${COMPACT_TD_STYLE}">${c.gold}</td>
+            <td class="mono" style="${COMPACT_TD_STYLE}">${c.silver}</td>
+            <td class="mono" style="${COMPACT_TD_STYLE}">${c.bronze}</td>
+            <td class="mono" style="${COMPACT_TD_STYLE}"><strong>${c.totalMedals}</strong></td>
           </tr>
         `
         )
@@ -1106,6 +1192,15 @@ document.addEventListener("DOMContentLoaded", () => {
   athleteSelect?.addEventListener("change", () => {
     renderSelectedAthlete(currentAthletesList);
   });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && activeLiveMatchCode) {
+      void pollActiveLiveMatch();
+    }
+  });
+
+  window.addEventListener("pagehide", stopLiveMatchAutoRefresh);
+  window.addEventListener("beforeunload", stopLiveMatchAutoRefresh);
 
   void loadInitialData();
 });
