@@ -8,7 +8,7 @@
   <!-- iPhone / iOS -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Στατιστικά Τοξοβολίας" />
+  <meta name="apple-mobile-web-app-title" content="Targeto" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2" />
 
   <!-- Android / Web App Manifest -->
@@ -92,7 +92,7 @@
 
       <!-- Καρτέλα Ενήλικων Αθλητών -->
       <div id="tab-athletes" class="grid-2">
-        <!-- Αριστερή στήλη: Αναζήτηση αθλητή, λεπτομέρειες επιλεγμένου & Top 10 σε σύνολο μεταλλίων -->
+        <!-- Αριστερή στήλη: Αναζήτηση αθλητή, λεπτομέρειες επιλεγμένου & Top 10 βάσει % επιτυχίας -->
         <div class="grid-col-min">
           <div class="athlete-search-box" id="athlete-search-box">
             <label for="athlete-search-input" class="athlete-search-label">
@@ -124,22 +124,26 @@
           <div id="selected-athlete-details"></div>
 
           <div style="margin-top:1.25rem;">
-            <h3 style="font-size:1rem; margin-bottom:0.5rem;">Top 10 Αθλητές σε Σύνολο Μεταλλίων</h3>
-            <div class="table-wrap">
-              <table>
+            <h3 style="font-size:1rem; margin-bottom:0.5rem;">Top 10 Αθλητές Τοξοβολίας</h3>
+            <div class="table-wrap" style="overflow-x: visible;">
+              <table style="font-size: 0.78rem; table-layout: fixed; width: 100%;">
                 <thead>
                   <tr>
-                    <th>#</th>
-                    <th>Αθλητής</th>
-                    <th>🥇</th>
-                    <th>🥈</th>
-                    <th>🥉</th>
-                    <th>Σύνολο</th>
+                    <th style="padding: 0.4rem 0.25rem; width: 28px;">#</th>
+                    <th style="padding: 0.4rem 0.35rem; width: auto;">Αθλητής</th>
+                    <th style="padding: 0.4rem 0.2rem; width: 32px; text-align: center;">🥇</th>
+                    <th style="padding: 0.4rem 0.2rem; width: 32px; text-align: center;">🥈</th>
+                    <th style="padding: 0.4rem 0.2rem; width: 32px; text-align: center;">🥉</th>
+                    <th style="padding: 0.4rem 0.25rem; width: 46px; text-align: center;">Σύνολο</th>
+                    <th style="padding: 0.4rem 0.25rem; width: 54px; text-align: right;">% Επιτ.</th>
                   </tr>
                 </thead>
                 <tbody id="top10-athletes-medals-body"></tbody>
               </table>
             </div>
+            <p class="check-status" style="margin-top:0.45rem; font-size:0.78rem; font-style:italic;">
+              * Η κατάταξη προκύπτει από σύνθετο συντελεστή (% επιτυχίας, χρυσών μεταλλίων και φθίνουσας αξίας συνολικών μεταλλίων), με απαραίτητη προϋπόθεση τη συμπλήρωση τουλάχιστον 25 αγώνων και μεταλλίου Α' κατηγορίας.
+            </p>
           </div>
         </div>
 
@@ -177,3 +181,6 @@
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>
+```[cite: 6]
+
+Αν κάπου μέσα στο `css/styles.css` έχεις κάποιον κανόνα `.table-wrap { overflow-x: auto; }` που υπερισχύει ή αν κάποιο ονοματεπώνυμο αθλητή είναι πολύ μακρύ και χρειάζεται μικρότερο padding στα `td` μέσα από το `app.js`, πες μου να το ρυθμίσουμε κι εκεί.
