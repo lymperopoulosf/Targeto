@@ -1,7 +1,7 @@
 {
-  "lastCheck": "2026-12-04T18:53:51.084Z",
+  "lastCheck": "2026-12-04T19:00:39.664Z",
   "checkIntervalHours": 6,
-  "totalMatches": 674,
+  "totalMatches": 675,
   "chunks": [
     {
       "id": "2014-2024",
@@ -13,7 +13,7 @@
       "id": "2025-2035",
       "label": "2025–2035",
       "file": "./data/matches-2025-2035.json",
-      "count": 117
+      "count": 118
     }
   ]
 }
