@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Οδηγός Χρήσης — Targeto</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <style>
+    .manual-hero {
+      margin-top: 1.15rem;
+    }
+
+    .manual-badge {
+      display: inline-block;
+      background: #ecfdf5;
+      color: var(--primary-dark);
+      border: 1px solid #a7f3d0;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 0.6rem;
+    }
+
+    .manual-lead {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin: 0 0 0.85rem;
+      max-width: 78ch;
+    }
+
+    .manual-toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .manual-toc a {
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.35rem 0.8rem;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .manual-toc a:hover {
+      border-color: var(--primary);
+      color: var(--primary-dark);
+      background: #ecfdf5;
+    }
+
+    .manual-subgrid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-top: 0.75rem;
+    }
+
+    @media (min-width: 820px) {
+      .manual-subgrid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .manual-subbox {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+
+    .manual-subbox h3 {
+      font-size: 1rem;
+      color: var(--text);
+      margin-bottom: 0.55rem;
+    }
+
+    .manual-list {
+      margin: 0;
+      padding-left: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .manual-list li {
+      color: var(--text);
+    }
+
+    .manual-callout {
+      margin-top: 0.95rem;
+      padding: 0.75rem 0.95rem;
+      border-radius: 10px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    .manual-callout strong {
+      color: var(--primary-dark);
+    }
+
+    .manual-feature-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-top: 0.75rem;
+    }
+
+    @media (min-width: 760px) {
+      .manual-feature-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .manual-feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+
+    .manual-feature-card h3 {
+      font-size: 1rem;
+      margin-bottom: 0.35rem;
+      color: var(--primary-dark);
+    }
+
+    .manual-feature-card p {
+      margin: 0 0 0.55rem;
+      font-size: 0.89rem;
+      color: var(--text-muted);
+    }
+
+    .manual-inline-code {
+      font-family: var(--font-mono);
+      font-size: 0.84em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.1rem 0.4rem;
+      border-radius: 5px;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="./index.html" class="brand">
+        <img src="./assets/targeto.png" alt="Targeto" class="brand-logo" />
+        <span>Targeto</span>
+      </a>
+      <nav class="nav-links">
+        <a href="./index.html">Αρχική</a>
+        <a href="./manual.html">Οδηγός Χρήσης</a>
+        <a href="./legal.html">Terms &amp; Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card manual-hero">
+      <span class="manual-badge">Οδηγός Χρήσης &amp; PWA</span>
+      <h1>Πώς να εγκαταστήσετε και να χρησιμοποιήσετε το Targeto</h1>
+      <p class="manual-lead">
+        Το Targeto συγκεντρώνει ζωντανά σκορ αγώνων τοξοβολίας, στατιστικά ενήλικων αθλητών,
+        διαγράμματα πορείας επιδόσεων και κατατάξεις συλλόγων σε μια καθαρή εφαρμογή web που
+        λειτουργεί άμεσα στο κινητό ή τον υπολογιστή σας.
+      </p>
+      <div class="manual-toc" aria-label="Περιεχόμενα οδηγού">
+        <a href="#pwa-install">1. Εγκατάσταση στο Κινητό (PWA)</a>
+        <a href="#what-you-see">2. Τι μπορείτε να δείτε</a>
+        <a href="#how-to-use">3. Πώς χρησιμοποιείται</a>
+        <a href="#notes">4. Χρήσιμες σημειώσεις</a>
+      </div>
+    </section>
+
+    <section id="pwa-install" class="card">
+      <h2>1. Εγκατάσταση στο κινητό ως εφαρμογή (PWA)</h2>
+      <p class="manual-lead">
+        Δεν χρειάζεται λήψη από κατάστημα εφαρμογών. Μπορείτε να προσθέσετε το Targeto στην αρχική
+        οθόνη του κινητού σας ώστε να ανοίγει σαν εφαρμογή.
+      </p>
+
+      <div class="manual-subgrid">
+        <div class="manual-subbox">
+          <h3>Android (Google Chrome / Edge)</h3>
+          <ol class="manual-list">
+            <li>Ανοίξτε τη σελίδα του <strong>Targeto</strong> στον browser (κατά προτίμηση <strong>Chrome</strong>).</li>
+            <li>Πατήστε το εικονίδιο με τις <strong>τρεις τελείες (⋮)</strong> επάνω δεξιά.</li>
+            <li>Επιλέξτε <strong>«Προσθήκη στην αρχική οθόνη»</strong> ή <strong>«Εγκατάσταση εφαρμογής»</strong>.</li>
+            <li>Επιβεβαιώστε την εγκατάσταση στο παράθυρο που θα εμφανιστεί.</li>
+            <li>Το εικονίδιο <strong>Targeto</strong> θα προστεθεί στην οθόνη των εφαρμογών σας.</li>
+          </ol>
+        </div>
+
+        <div class="manual-subbox">
+          <h3>iPhone / iPad (Safari)</h3>
+          <ol class="manual-list">
+            <li>Ανοίξτε τη σελίδα του <strong>Targeto</strong> μέσω <strong>Safari</strong>.</li>
+            <li>Πατήστε το κουμπί <strong>Κοινής Χρήσης (Share)</strong> στο κάτω μέρος της οθόνης.</li>
+            <li>Επιλέξτε <strong>«Προσθήκη στην Οθόνη Αφετηρίας»</strong> (<em>Add to Home Screen</em>).</li>
+            <li>Πατήστε <strong>«Προσθήκη»</strong> επάνω δεξιά.</li>
+            <li>Ανοίξτε το Targeto απευθείας από το εικονίδιο στην αρχική σας οθόνη.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="manual-callout">
+        <strong>Πλεονέκτημα PWA:</strong> Γρήγορη πρόσβαση από την αρχική οθόνη, καθαρή προβολή
+        χωρίς μπάρα διευθύνσεων και άνετη πλοήγηση σε οθόνες κινητών.
+      </div>
+    </section>
+
+    <section id="what-you-see" class="card">
+      <h2>2. Τι μπορείτε να δείτε στην εφαρμογή</h2>
+      <p class="manual-lead">
+        Η εφαρμογή χωρίζεται σε ενότητες ζωντανής παρακολούθησης αγώνων και ιστορικών στατιστικών.
+      </p>
+
+      <div class="manual-feature-grid">
+        <div class="manual-feature-card">
+          <h3>Live Score Αγώνα</h3>
+          <p>Ζωντανή κατάταξη και βαθμολογία ανά κατηγορία με βάση τον κωδικό αγώνα.</p>
+          <ul class="manual-list">
+            <li>Πίνακες με Θέση, Αθλητή, Σύλλογο, Στόχο, Σκορ, 10s και 9s.</li>
+            <li>Ζωντανή ταξινόμηση κατά σκορ σε κάθε ανανέωση.</li>
+            <li>Αυτόματη ανανέωση πίνακα κάθε <strong>2 λεπτά</strong> όσο παρακολουθείτε τον αγώνα.</li>
+            <li>Ένδειξη τελευταίου αγώνα (Κωδικός, Περιοχή, Είδος Indoor/Outdoor).</li>
+          </ul>
+        </div>
+
+        <div class="manual-feature-card">
+          <h3>Top 10 Αθλητές Τοξοβολίας</h3>
+          <p>Κατάταξη κορυφαίων ενήλικων αθλητών βάσει σταθμισμένου συντελεστή.</p>
+          <ul class="manual-list">
+            <li>Λαμβάνει υπόψη το <strong>% επιτυχιών</strong>, τα <strong>χρυσά μετάλλια</strong> και το σύνολο μεταλλίων.</li>
+            <li>Απαιτεί τουλάχιστον <strong>25 συμμετοχές</strong> και διάκριση σε <strong>Α' Κατηγορία</strong>.</li>
+            <li>Εξαιρούνται πρωταθλήματα και κύπελλα.</li>
+          </ul>
+        </div>
+
+        <div class="manual-feature-card">
+          <h3>Καρτέλα &amp; Γράφημα Αθλητή</h3>
+          <p>Αναλυτική εικόνα επιδόσεων για κάθε ενήλικο αθλητή της βάσης.</p>
+          <ul class="manual-list">
+            <li>Σύνολο μεταλλίων, εμφανίσεων, χρυσών και % επιτυχιών.</li>
+            <li>Προσωπικά ρεκόρ (<strong>PB</strong>) ανά κατηγορία και καλύτερος αγώνας.</li>
+            <li>Διαδραστικό γράφημα προόδου με φίλτρα χώρου, τόξου και κατηγορίας.</li>
+          </ul>
+        </div>
+
+        <div class="manual-feature-card">
+          <h3>Σύλλογοι &amp; Συνολικά KPIs</h3>
+          <p>Συγκεντρωτικά μεγέθη και πίνακας μεταλλίων σωματείων.</p>
+          <ul class="manual-list">
+            <li>Σύνολο αγώνων, ενήλικων αθλητών και συλλόγων.</li>
+            <li>Κατανομή χρυσών, αργυρών, χάλκινων και συνολικών μεταλλίων ανά σύλλογο.</li>
+            <li>Φίλτρο χώρου (<strong>Όλοι</strong>, <strong>Indoor</strong>, <strong>Outdoor</strong>) σε όλη την ενότητα στατιστικών.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="how-to-use" class="card">
+      <h2>3. Πώς χρησιμοποιείται η εφαρμογή</h2>
+      <p class="manual-lead">
+        Απλά βήματα για να βρείτε άμεσα τον αγώνα ή τον αθλητή που σας ενδιαφέρει.
+      </p>
+
+      <div class="manual-subgrid">
+        <div class="manual-subbox">
+          <h3>Παρακολούθηση Αγώνα (Live Score)</h3>
+          <ol class="manual-list">
+            <li>Εισάγετε τον <strong>κωδικό αγώνα</strong> στο πεδίο αναζήτησης (π.χ. <span class="manual-inline-code">124</span>).</li>
+            <li>Πατήστε <strong>«Αναζήτηση Αγώνα»</strong>.</li>
+            <li>Δείτε τους πίνακες των κατηγοριών με ζωντανή ταξινόμηση κατά σκορ.</li>
+            <li>Ο πίνακας ανανεώνεται αυτόματα κάθε <strong>2 λεπτά</strong> χωρίς reload της σελίδας.</li>
+          </ol>
+        </div>
+
+        <div class="manual-subbox">
+          <h3>Αναζήτηση Αθλητή &amp; Γράφημα</h3>
+          <ol class="manual-list">
+            <li>Πατήστε σε αθλητή από το <strong>Top 10</strong> ή πληκτρολογήστε όνομα στην αναζήτηση αθλητή.</li>
+            <li>Ελέγξτε τα στατιστικά και τα <strong>PB</strong> ανά κατηγορία.</li>
+            <li>Φιλτράρετε το γράφημα κατά <strong>Indoor/Outdoor</strong>, <strong>είδος τόξου</strong> και <strong>Α' / Β' κατηγορία</strong>.</li>
+            <li>Πατήστε πάνω σε σημεία του γραφήματος για λεπτομέρειες αγώνα, σκορ και θέσης.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="notes" class="card">
+      <h2>4. Χρήσιμες σημειώσεις</h2>
+      <ul class="manual-list">
+        <li><strong>Φίλτρο αγωνιστικού χώρου:</strong> Η επιλογή <em>Όλοι οι αγώνες</em>, <em>Indoor</em> ή <em>Outdoor</em> ενημερώνει τα KPIs, το Top 10 και τους συλλόγους.</li>
+        <li><strong>Καρτέλες στατιστικών:</strong> Μεταβείτε εύκολα από την καρτέλα <strong>Αθλητές</strong> στην καρτέλα <strong>Μετάλλια Συλλόγων</strong>.</li>
+        <li><strong>Ενημερότητα στοιχείων:</strong> Τα ιστορικά στατιστικά προέρχονται από καταγεγραμμένους αγώνες ενηλίκων, ενώ το Live Score αντλεί τα δεδομένα κατά την αναζήτηση και τις περιοδικές ανανεώσεις.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Targeto | Τοξοβολία - Live Score &amp; Στατιστικά</span>
+      <div style="display:flex; gap:1rem; flex-wrap:wrap;">
+        <a href="./index.html">Αρχική</a>
+        <a href="./manual.html">Οδηγός Χρήσης</a>
+        <a href="./legal.html">Terms &amp; Privacy</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

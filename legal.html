@@ -3,35 +3,351 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Terms & Privacy — Targeto </title>
+  <meta name="theme-color" content="#0f172a" />
+  <title>Terms &amp; Privacy — Targeto</title>
   <link rel="stylesheet" href="./css/styles.css" />
+  <style>
+    .legal-hero {
+      margin-top: 1.15rem;
+    }
+
+    .legal-badge {
+      display: inline-block;
+      background: #ecfdf5;
+      color: var(--primary-dark);
+      border: 1px solid #a7f3d0;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 0.6rem;
+    }
+
+    .legal-lead {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin: 0 0 0.85rem;
+      max-width: 82ch;
+    }
+
+    .legal-toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .legal-toc a {
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.35rem 0.8rem;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .legal-toc a:hover {
+      border-color: var(--primary);
+      color: var(--primary-dark);
+      background: #ecfdf5;
+    }
+
+    .legal-subgrid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-top: 0.75rem;
+    }
+
+    @media (min-width: 820px) {
+      .legal-subgrid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .legal-subbox {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+
+    .legal-subbox h3 {
+      font-size: 1rem;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+    }
+
+    .legal-subbox p {
+      margin: 0;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .legal-list {
+      margin: 0.5rem 0 0;
+      padding-left: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .legal-callout {
+      margin-top: 0.95rem;
+      padding: 0.75rem 0.95rem;
+      border-radius: 10px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    .legal-callout strong {
+      color: var(--primary-dark);
+    }
+
+    .legal-inline-code {
+      font-family: var(--font-mono);
+      font-size: 0.84em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.1rem 0.4rem;
+      border-radius: 5px;
+      color: var(--text);
+    }
+
+    .legal-link {
+      color: var(--primary-dark);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .legal-link:hover {
+      text-decoration: underline;
+    }
+
+    .legal-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    .legal-table th,
+    .legal-table td {
+      padding: 0.6rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .legal-table th {
+      background: var(--surface-muted);
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .legal-table tr:last-child td {
+      border-bottom: none;
+    }
+  </style>
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
       <a href="./index.html" class="brand">
-	  <img src="./assets/targeto.png" alt="Targeto" class="brand-logo" />
-        <span>Targeto </span>
+        <img src="./assets/targeto.png" alt="Targeto" class="brand-logo" />
+        <span>Targeto</span>
       </a>
       <nav class="nav-links">
         <a href="./index.html">Αρχική</a>
-        <a href="./legal.html">Terms & Privacy</a>
+        <a href="./manual.html">Οδηγός Χρήσης</a>
+        <a href="./legal.html">Terms &amp; Privacy</a>
       </nav>
     </div>
   </header>
 
-  <main class="container" style="padding-top:1.25rem;">
-    <div class="card">
-      <h1>Όροι Χρήσης & Πολιτική Απορρήτου (Terms & Privacy)</h1>
+  <main class="container">
+    <section class="card legal-hero">
+      <span class="legal-badge">Terms &amp; Privacy · Τελευταία ενημέρωση: Νοέμβριος 2026</span>
+      <h1>Όροι Χρήσης &amp; Πολιτική Απορρήτου</h1>
+      <p class="legal-lead">
+        Η εφαρμογή <strong>Targeto</strong> (προσβάσιμη στη διεύθυνση
+        <a class="legal-link" href="https://targeto.org/" target="_blank" rel="noopener noreferrer">https://targeto.org</a>)
+        είναι μια ανεξάρτητη πρωτοβουλία ενημέρωσης της κοινότητας τοξοβολίας στην Ελλάδα,
+        με σκοπό τη συγκεντρωτική προβολή ζωντανών αποτελεσμάτων αγώνων (live scoring) και
+        στατιστικών ενήλικων αθλητών και συλλόγων.
+      </p>
+      <div class="legal-toc" aria-label="Περιεχόμενα όρων και πολιτικής απορρήτου">
+        <a href="#data-source">1. Δεδομένα</a>
+        <a href="#gdpr-purpose">2. GDPR &amp; Σκοπός</a>
+        <a href="#retention-ads">3. Διατήρηση &amp; Banners</a>
+        <a href="#rights-disclaimer">4. Δικαιώματα &amp; Ευθύνη</a>
+      </div>
+    </section>
 
-      <p style="font-size: 16px; line-height: 19px; color: rgb(51, 51, 51); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; font-weight: 400; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-family: Verdana, Geneva, sans-serif;"><strong data-path-to-node="4" data-index-in-node="0">Τελευταία ενημέρωση:</strong></span><span style="font-family: Verdana, Geneva, sans-serif;"> &nbsp;Νοέμβριος 2026</span></p><p style="font-size: 16px; line-height: 19px; color: rgb(51, 51, 51); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; font-weight: 400; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-family: Verdana, Geneva, sans-serif;">Η εφαρμογή </span><span style="font-family: Verdana, Geneva, sans-serif;"><strong data-path-to-node="5" data-index-in-node="11">Targeto</strong></span><span style="font-family: Verdana, Geneva, sans-serif;">&nbsp;(εφεξής «η Εφαρμογή»), προσβάσιμη στη διεύθυνση </span><strong data-path-to-node="5" data-index-in-node="77"><span style="font-family: Verdana, Geneva, sans-serif;">[</span><a class="ng-star-inserted" href="https://targeto.org/" target="_blank" rel="noopener" data-hveid="3" data-mce-href="https://targeto.org" aria-label="Open in new window"><span style="font-family: Verdana, Geneva, sans-serif;">https://targeto.org</span></a><span style="font-family: Verdana, Geneva, sans-serif;">]</span></strong><span style="font-family: Verdana, Geneva, sans-serif;">, αποτελεί μια ανεξάρτητη πρωτοβουλία ενημέρωσης της αθλητικής κοινότητας της τοξοβολίας στην Ελλάδα. Σκοπός της είναι η συγκεντρωτική, εύχρηστη προβολή ζωντανών αποτελεσμάτων αγώνων (live scoring), καθώς και η παρουσίαση αθλητικών στατιστικών για αθλητές και αθλητικά σωματεία.</span></p><h2 dir="ltr" data-path-to-node="6" style="color: rgb(0, 0, 0); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-size: 18pt;"><span style="font-family: Verdana, Geneva, sans-serif;">1. Πηγή και Είδος Δεδομένων</span></span></h2><ul dir="ltr" data-path-to-node="7" style="font-size: 16px; line-height: 19px; color: rgb(51, 51, 51); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; font-weight: 400; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><li style="font-family: Verdana, Geneva, sans-serif;"><span style="font-family: Verdana, Geneva, sans-serif;"><strong data-path-to-node="7,0,0" data-index-in-node="0">Προέλευση:</strong></span><span style="font-family: Verdana, Geneva, sans-serif;"> Τα δεδομένα των αγώνων αντλούνται αυτοματοποιημένα σε τακτά διαστήματα από δημόσια προσβάσιμες πληροφορίες της πλατφόρμας αποτελεσμάτων της Ελληνικής Ομοσπονδίας Τοξοβολίας (</span><span style="font-family: Verdana, Geneva, sans-serif;"><code data-path-to-node="7,0,0" data-index-in-node="185">[https://velos.archery.org.gr](https://velos.archery.org.gr)</code></span><span style="font-family: Verdana, Geneva, sans-serif;">).</span></li><li style="font-family: Verdana, Geneva, sans-serif;"><span style="font-family: Verdana, Geneva, sans-serif;"><strong data-path-to-node="7,1,0" data-index-in-node="0">Κατηγορίες δεδομένων:</strong></span><span style="font-family: Verdana, Geneva, sans-serif;"> Η Εφαρμογή επεξεργάζεται αποκλειστικά δημόσια αγωνιστικά στοιχεία (ονοματεπώνυμο αθλητή, αθλητικός σύλλογος, κατηγορία τόξου/αγωνίσματος, σκορ, κατατάξεις και ιστορικά στατιστικά αγώνων).</span></li><li style="font-family: Verdana, Geneva, sans-serif;"><span style="font-family: Verdana, Geneva, sans-serif;"><strong data-path-to-node="7,2,0" data-index-in-node="0">Εξαίρεση ανηλίκων:</strong></span><span style="font-family: Verdana, Geneva, sans-serif;"> Η Εφαρμογή </span><span style="font-family: Verdana, Geneva, sans-serif;"><strong data-path-to-node="7,2,0" data-index-in-node="30">δεν</strong></span><span style="font-family: Verdana, Geneva, sans-serif;"> συλλέγει, δεν αποθηκεύει και δεν προβάλλει δεδομένα που αφορούν ανήλικους αθλητές (παιδικές/νεανικές κατηγορίες).</span></li><li style="font-family: Verdana, Geneva, sans-serif;"><span style="font-family: Verdana, Geneva, sans-serif;"><strong data-path-to-node="7,3,0" data-index-in-node="0">Δεδομένα επισκεπτών:</strong></span><span style="font-family: Verdana, Geneva, sans-serif;"> Η Εφαρμογή δεν απαιτεί εγγραφή χρηστών και δεν συλλέγει προσωπικά στοιχεία από τους επισκέπτες της.</span></li></ul><h2 dir="ltr" data-path-to-node="8" style="color: rgb(0, 0, 0); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-size: 18pt;"><span style="font-family: Verdana, Geneva, sans-serif;">2. Σκοπός και Νομική Βάση Επεξεργασίας (GDPR)</span></span></h2><p style="font-size: 16px; line-height: 19px; color: rgb(51, 51, 51); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; font-weight: 400; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-family: Verdana, Geneva, sans-serif;">Η επεξεργασία των παραπάνω δημόσιων αγωνιστικών δεδομένων πραγματοποιείται με νομική βάση το </span><span style="font-family: Verdana, Geneva, sans-serif;"><strong data-path-to-node="9" data-index-in-node="93">έννομο συμφέρον</strong></span><span style="font-family: Verdana, Geneva, sans-serif;"> (Άρθρο 6 παρ. 1(στ) του Κανονισμού (ΕΕ) 2016/679 - GDPR), το οποίο συνίσταται:</span></p><ol dir="ltr" start="1" data-path-to-node="10" style="font-size: 16px; line-height: 19px; color: rgb(51, 51, 51); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; font-weight: 400; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><li style="font-family: Verdana, Geneva, sans-serif;"><span style="font-family: Verdana, Geneva, sans-serif;">Στην έγκυρη και συγκεντρωτική ενημέρωση αθλητών, προπονητών, σωματείων και φίλων του αθλήματος.</span></li><li style="font-family: Verdana, Geneva, sans-serif;"><span style="font-family: Verdana, Geneva, sans-serif;">Στη διευκόλυνση της προσβασιμότητας σε δημόσια ανακοινωμένα αποτελέσματα αγώνων.</span></li><li style="font-family: Verdana, Geneva, sans-serif;"><span style="font-family: Verdana, Geneva, sans-serif;">Στην εξαγωγή και προβολή αθλητικών στατιστικών επιδόσεων.</span></li></ol><p style="font-size: 16px; line-height: 19px; color: rgb(51, 51, 51); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; font-weight: 400; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-family: Verdana, Geneva, sans-serif;">Τα δεδομένα </span><span style="font-family: Verdana, Geneva, sans-serif;"><strong data-path-to-node="11" data-index-in-node="12">δεν</strong></span><span style="font-family: Verdana, Geneva, sans-serif;"> πωλούνται, </span><span style="font-family: Verdana, Geneva, sans-serif;"><strong data-path-to-node="11" data-index-in-node="27">δεν</strong></span><span style="font-family: Verdana, Geneva, sans-serif;"> ενοικιάζονται και </span><span style="font-family: Verdana, Geneva, sans-serif;"><strong data-path-to-node="11" data-index-in-node="49">δεν</strong></span><span style="font-family: Verdana, Geneva, sans-serif;"> διαβιβάζονται σε τρίτους για εμπορική εκμετάλλευση ή δημιουργία προφίλ (profiling).</span></p><h2 dir="ltr" data-path-to-node="12" style="color: rgb(0, 0, 0); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-size: 18pt;"><span style="font-family: Verdana, Geneva, sans-serif;">3. Χρόνος Διατήρησης Δεδομένων</span></span></h2><p style="font-size: 16px; line-height: 19px; color: rgb(51, 51, 51); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; font-weight: 400; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-family: Verdana, Geneva, sans-serif;">Τα αγωνιστικά αποτελέσματα διατηρούνται στη βάση δεδομένων της Εφαρμογής για όσο διάστημα απαιτείται για την εξαγωγή ιστορικών αθλητικών στατιστικών, εκτός εάν ζητηθεί η διαγραφή ή ανωνυμοποίησή τους από το ίδιο το υποκείμενο των δεδομένων.</span></p><h2 dir="ltr" data-path-to-node="14" style="color: rgb(0, 0, 0); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-size: 18pt;"><span style="font-family: Verdana, Geneva, sans-serif;">4. Διαφημιστικές Προβολές &amp; Cookies</span></span></h2><ul dir="ltr" data-path-to-node="15" style="font-size: 16px; line-height: 19px; color: rgb(51, 51, 51); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; font-weight: 400; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><li style="font-family: Verdana, Geneva, sans-serif;"><span style="font-family: Verdana, Geneva, sans-serif;"><strong data-path-to-node="15,0,0" data-index-in-node="0">Υποστηρικτές / Banners:</strong></span><span style="font-family: Verdana, Geneva, sans-serif;"> Στην Εφαρμογή ενδέχεται να προβάλλονται στατικά διαφημιστικά banners που σχετίζονται αποκλειστικά με είδη και υπηρεσίες τοξοβολίας, με μοναδικό σκοπό την κάλυψη των λειτουργικών εξόδων συντήρησης, φιλοξενίας (hosting) και ονόματος χώρου (domain).</span></li><li style="font-family: Verdana, Geneva, sans-serif;"><span style="font-family: Verdana, Geneva, sans-serif;"><strong data-path-to-node="15,1,0" data-index-in-node="0">Απουσία ιχνηλάτησης τρίτων:</strong></span><span style="font-family: Verdana, Geneva, sans-serif;"> Τα στατικά banners φιλοξενούνται τοπικά από την Εφαρμογή και δεν χρησιμοποιούν διαφημιστικά δίκτυα τρίτων, trackers ή cookies παρακολούθησης συμπεριφοράς (behavioral tracking). Ενδέχεται να τηρείται μόνο ανώνυμος, συγκεντρωτικός αριθμητικός μετρητής προβολών ή κλικ χωρίς καταγραφή στοιχείων ταυτοποίησης του επισκέπτη.</span></li></ul><h2 dir="ltr" data-path-to-node="16" style="color: rgb(0, 0, 0); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-size: 18pt;"><span style="font-family: Verdana, Geneva, sans-serif;">5. Δικαιώματα Υποκειμένων &amp; </span></span><span style="font-size: 18pt;"><span style="font-family: Verdana, Geneva, sans-serif;">Επικοινωνία</span></span></h2><p style="font-size: 16px; line-height: 19px; color: rgb(51, 51, 51); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; font-weight: 400; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-family: Verdana, Geneva, sans-serif;">Κάθε αθλητής διατηρεί τα δικαιώματα που προβλέπει ο GDPR (ενημέρωση, πρόσβαση, διόρθωση, περιορισμός ή διαγραφή/εξαίρεση των στοιχείων του από τα στατιστικά της Εφαρμογής).</span></p><p style="font-size: 16px; line-height: 19px; color: rgb(51, 51, 51); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; font-weight: 400; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-family: Verdana, Geneva, sans-serif;">Για οποιοδήποτε αίτημα διόρθωσης, εξαίρεσης ή διαγραφής δεδομένων, καθώς και για οποιαδήποτε ερώτηση σχετικά με τη λειτουργία της Εφαρμογής, μπορείτε να επικοινωνήσετε απευθείας στη διεύθυνση:</span></p><ul dir="ltr" data-path-to-node="19" style="font-size: 16px; line-height: 19px; color: rgb(51, 51, 51); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; font-weight: 400; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><li style="font-family: Verdana, Geneva, sans-serif;"><p style="font-size: 16px; line-height: 19px; color: rgb(51, 51, 51);"><span style="font-family: Verdana, Geneva, sans-serif;"><strong>Email επικοινωνίας:</strong></span><span style="font-family: Verdana, Geneva, sans-serif;"><strong data-path-to-node="19,0,0" data-index-in-node="0">&nbsp;</strong></span><span style="font-family: Verdana, Geneva, sans-serif;">info.targeto@gmail.com</span></p></li></ul><p style="font-size: 16px; line-height: 19px; color: rgb(51, 51, 51); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; font-weight: 400; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-family: Verdana, Geneva, sans-serif;">Τα αιτήματα εξετάζονται και ικανοποιούνται άμεσα και το αργότερο εντός 30 ημερών.</span></p><h2 dir="ltr" data-path-to-node="21" style="color: rgb(0, 0, 0); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-size: 18pt;"><span style="font-family: Verdana, Geneva, sans-serif;">6. Αποποίηση Ευθύνης (Disclaimer)</span></span></h2><p style="font-size: 16px; line-height: 19px; color: rgb(51, 51, 51); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; font-weight: 400; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-family: Verdana, Geneva, sans-serif;">Η Εφαρμογή λειτουργεί ανεξάρτητα και δεν αποτελεί επίσημο ιστότοπο της Ελληνικής Ομοσπονδίας Τοξοβολίας (Ε.Ο.Τ.). Παρότι καταβάλλεται κάθε προσπάθεια για την ακριβή απεικόνιση των στοιχείων, επίσημα θεωρούνται αποκλειστικά τα αποτελέσματα που δημοσιεύονται από την Ε.Ο.Τ.</span></p><p style="font-size: 16px; line-height: 19px; color: rgb(51, 51, 51); font-family: Verdana, Arial, Helvetica, sans-serif; font-style: normal; font-weight: 400; text-align: start; text-indent: 0px; text-transform: none; white-space: normal;"><span style="font-family: Verdana, Geneva, sans-serif;">&nbsp;</span></p>
-    </div>
+    <section id="data-source" class="card">
+      <h2>1. Πηγή και Είδος Δεδομένων</h2>
+      <p class="legal-lead">
+        Συνοπτικός πίνακας για την προέλευση, τη φύση και τους περιορισμούς των δεδομένων που προβάλλονται.
+      </p>
+
+      <div class="table-wrap">
+        <table class="legal-table">
+          <thead>
+            <tr>
+              <th style="width: 24%;">Στοιχείο</th>
+              <th>Περιγραφή</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Προέλευση δεδομένων</strong></td>
+              <td>
+                Αυτοματοποιημένη άντληση σε τακτά διαστήματα από δημόσια προσβάσιμες πληροφορίες
+                της πλατφόρμας αποτελεσμάτων της Ελληνικής Ομοσπονδίας Τοξοβολίας
+                (<span class="legal-inline-code">https://velos.archery.org.gr</span>).
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Κατηγορίες στοιχείων</strong></td>
+              <td>
+                Αποκλειστικά δημόσια αγωνιστικά στοιχεία: ονοματεπώνυμο αθλητή, αθλητικός σύλλογος,
+                κατηγορία τόξου/αγωνίσματος, σκορ, κατατάξεις και ιστορικά στατιστικά αγώνων.
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Εξαίρεση ανηλίκων</strong></td>
+              <td>
+                Η Εφαρμογή <strong>δεν</strong> συλλέγει, <strong>δεν</strong> αποθηκεύει και
+                <strong>δεν</strong> προβάλλει δεδομένα ανήλικων αθλητών (παιδικές/νεανικές κατηγορίες).
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Δεδομένα επισκεπτών</strong></td>
+              <td>
+                Δεν απαιτείται εγγραφή χρηστών και δεν συλλέγονται προσωπικά στοιχεία από τους επισκέπτες.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="gdpr-purpose" class="card">
+      <h2>2. Σκοπός και Νομική Βάση Επεξεργασίας (GDPR)</h2>
+      <p class="legal-lead">
+        Η επεξεργασία δημόσιων αγωνιστικών δεδομένων βασίζεται στο <strong>έννομο συμφέρον</strong>
+        (Άρθρο 6 παρ. 1(στ) του Κανονισμού (ΕΕ) 2016/679 - GDPR).
+      </p>
+
+      <div class="legal-subgrid">
+        <div class="legal-subbox">
+          <h3>Σκοποί Επεξεργασίας</h3>
+          <ol class="legal-list">
+            <li>Έγκυρη και συγκεντρωτική ενημέρωση αθλητών, προπονητών, σωματείων και φίλων του αθλήματος.</li>
+            <li>Διευκόλυνση της προσβασιμότητας σε δημόσια ανακοινωμένα αποτελέσματα αγώνων.</li>
+            <li>Εξαγωγή και προβολή αθλητικών στατιστικών επιδόσεων.</li>
+          </ol>
+        </div>
+
+        <div class="legal-subbox">
+          <h3>Περιορισμοί &amp; Διαβίβαση</h3>
+          <p>
+            Τα δεδομένα <strong>δεν</strong> πωλούνται, <strong>δεν</strong> ενοικιάζονται και
+            <strong>δεν</strong> διαβιβάζονται σε τρίτους για εμπορική εκμετάλλευση ή
+            δημιουργία προφίλ (profiling).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="retention-ads" class="card">
+      <h2>3. Χρόνος Διατήρησης &amp; Διαφημιστικές Προβολές</h2>
+      <p class="legal-lead">
+        Πώς διαχειρίζεται η Εφαρμογή τον χρόνο τήρησης δεδομένων, τα στατικά banners και τα cookies.
+      </p>
+
+      <div class="legal-subgrid">
+        <div class="legal-subbox">
+          <h3>Χρόνος Διατήρησης</h3>
+          <p>
+            Τα αγωνιστικά αποτελέσματα διατηρούνται στη βάση δεδομένων της Εφαρμογής για όσο διάστημα
+            απαιτείται για την εξαγωγή ιστορικών αθλητικών στατιστικών, εκτός εάν ζητηθεί διαγραφή
+            ή ανωνυμοποίηση από το υποκείμενο των δεδομένων.
+          </p>
+        </div>
+
+        <div class="legal-subbox">
+          <h3>Banners &amp; Cookies</h3>
+          <ul class="legal-list">
+            <li>
+              <strong>Στατικά banners:</strong> Ενδέχεται να προβάλλονται banners σχετικά με είδη/υπηρεσίες
+              τοξοβολίας για κάλυψη εξόδων φιλοξενίας, συντήρησης και domain.
+            </li>
+            <li>
+              <strong>Χωρίς ιχνηλάτηση τρίτων:</strong> Φιλοξενούνται τοπικά χωρίς διαφημιστικά δίκτυα
+              τρίτων ή cookies παρακολούθησης συμπεριφοράς. Τηρείται μόνο ανώνυμος συγκεντρωτικός
+              μετρητής προβολών/κλικ χωρίς στοιχεία ταυτοποίησης.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="rights-disclaimer" class="card">
+      <h2>4. Δικαιώματα Υποκειμένων, Επικοινωνία &amp; Αποποίηση Ευθύνης</h2>
+      <p class="legal-lead">
+        Ενημέρωση για τα δικαιώματα βάσει GDPR, τα στοιχεία επικοινωνίας και την επίσημη ισχύ των αποτελεσμάτων.
+      </p>
+
+      <div class="legal-subgrid">
+        <div class="legal-subbox">
+          <h3>Δικαιώματα &amp; Επικοινωνία</h3>
+          <p>
+            Κάθε αθλητής διατηρεί τα δικαιώματα του GDPR (ενημέρωση, πρόσβαση, διόρθωση, περιορισμός
+            ή διαγραφή/εξαίρεση των στοιχείων του από τα στατιστικά απευθείας στον φορέα που εκδίδει
+            τα δημόσια δεδομένα). Η επεξεργασία των δημοσίων δεδομένων γίνεται αυτόματα ως αναδημοσίευση
+            από το επίσημο εργαλείο της Ελληνικής Ομοσπονδίας Τοξοβολίας (Ε.Ο.Τ.).
+          </p>
+          <p style="margin-top: 0.65rem;">
+            <strong>Email επικοινωνίας:</strong>
+            <span class="legal-inline-code">info.targeto@gmail.com</span>
+          </p>
+        </div>
+
+        <div class="legal-subbox">
+          <h3>Αποποίηση Ευθύνης (Disclaimer)</h3>
+          <p>
+            Η Εφαρμογή λειτουργεί ανεξάρτητα και δεν αποτελεί επίσημο ιστότοπο της Ελληνικής Ομοσπονδίας
+            Τοξοβολίας (Ε.Ο.Τ.). Παρότι καταβάλλεται κάθε προσπάθεια για την ακριβή απεικόνιση των στοιχείων,
+            επίσημα θεωρούνται αποκλειστικά τα αποτελέσματα που δημοσιεύονται από την Ε.Ο.Τ.
+          </p>
+        </div>
+      </div>
+
+      <div class="legal-callout">
+        <strong>Χρόνος εξέτασης αιτημάτων:</strong> Τα ερωτήματα και αιτήματα εξετάζονται άμεσα και το
+        αργότερο εντός 30 ημερών.
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
     <div class="container footer-inner">
-      <a href="./index.html">← Επιστροφή στην εφαρμογή</a>
-      <span>Terms & Privacy</span>
+      <span>Targeto | Τοξοβολία - Live Score &amp; Στατιστικά</span>
+      <div style="display:flex; gap:1rem; flex-wrap:wrap;">
+        <a href="./index.html">Αρχική</a>
+        <a href="./manual.html">Οδηγός Χρήσης</a>
+        <a href="./legal.html">Terms &amp; Privacy</a>
+      </div>
     </div>
   </footer>
 </body>
