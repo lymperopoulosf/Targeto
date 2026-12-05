@@ -374,6 +374,53 @@ function startLiveMatchAutoRefresh(code) {
   }, LIVE_MATCH_REFRESH_MS);
 }
 
+function sortLeaguePlayersByScore(players) {
+  if (!Array.isArray(players)) return [];
+
+  const sorted = [...players].sort((a, b) => {
+    const scoreA = Number(a?.score ?? 0) || 0;
+    const scoreB = Number(b?.score ?? 0) || 0;
+    if (scoreB !== scoreA) return scoreB - scoreA;
+
+    const tensA = Number(a?.tens ?? 0) || 0;
+    const tensB = Number(b?.tens ?? 0) || 0;
+    if (tensB !== tensA) return tensB - tensA;
+
+    const ninesA = Number(a?.nines ?? 0) || 0;
+    const ninesB = Number(b?.nines ?? 0) || 0;
+    if (ninesB !== ninesA) return ninesB - ninesA;
+
+    return String(a?.name || "").localeCompare(String(b?.name || ""), "el-GR");
+  });
+
+  let lastKey = null;
+  let currentRank = 0;
+
+  return sorted.map((player, index) => {
+    const score = Number(player?.score ?? 0) || 0;
+    const tens = Number(player?.tens ?? 0) || 0;
+    const nines = Number(player?.nines ?? 0) || 0;
+
+    if (score <= 0) {
+      return {
+        ...player,
+        liveRank: player?.rank && String(player.rank).trim() !== "-" ? player.rank : "-",
+      };
+    }
+
+    const tieKey = `${score}|${tens}|${nines}`;
+    if (tieKey !== lastKey) {
+      currentRank = index + 1;
+      lastKey = tieKey;
+    }
+
+    return {
+      ...player,
+      liveRank: currentRank,
+    };
+  });
+}
+
 function renderMatchResult(matchId, data, options = {}) {
   const container = document.getElementById("live-match-output");
   if (!container) return;
@@ -385,16 +432,17 @@ function renderMatchResult(matchId, data, options = {}) {
 
   const updatedAtText = options?.updatedAt ? ` · Ενημέρωση: <span class="mono">${escapeHtml(options.updatedAt)}</span>` : "";
   const refreshNoteText = options?.autoRefreshActive
-    ? ` · Αυτόματη ανανέωση πίνακα κάθε 2 λεπτά`
+    ? ` · Αυτόματη ανανέωση & κατάταξη ανά 2 λεπτά`
     : "";
 
   const leaguesHtml = (data.leagues || [])
     .map((league) => {
-      const rowsHtml = (league.players || [])
+      const sortedPlayers = sortLeaguePlayersByScore(league.players || []);
+      const rowsHtml = sortedPlayers
         .map(
           (p) => `
           <tr>
-            <td class="mono" style="${COMPACT_TD_STYLE}">${escapeHtml(p.rank ?? "-")}</td>
+            <td class="mono" style="${COMPACT_TD_STYLE}">${escapeHtml(p.liveRank ?? p.rank ?? "-")}</td>
             <td style="${COMPACT_TD_STYLE} overflow-wrap:anywhere;"><strong>${escapeHtml(p.name)}</strong></td>
             <td style="${COMPACT_TD_STYLE} overflow-wrap:anywhere;">${escapeHtml(p.team || "-")}</td>
             <td class="mono" style="${COMPACT_TD_STYLE}">${escapeHtml(p.target || "-")}</td>
@@ -479,7 +527,7 @@ async function handleMatchSearch(event) {
         Δεν ήταν δυνατή η ζωντανή ανάκτηση του αγώνα <strong class="mono">${escapeHtml(code)}</strong> από τον browser.
         Μπορείς να ελέγξεις απευθείας στο
         <a href="https://velos.archery.org.gr/results" target="_blank" rel="noopener noreferrer">velos.archery.org.gr/results</a>
-        ή να προσθέσεις τα δεδομένα του αγώνα στα αρχεία δεδομένων (<span class="mono">data/</span>).
+        (<span class="mono">data/</span>).
       </div>
     `;
   }
@@ -876,7 +924,7 @@ function renderStatistics() {
         <div class="kpi-value mono">${stats.meta.matches}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Ενήλικοι Αθλητές</div>
+        <div class="kpi-label">Αθλητές</div>
         <div class="kpi-value mono">${stats.meta.athletes}</div>
       </div>
       <div class="kpi">
@@ -892,7 +940,7 @@ function renderStatistics() {
 
   if (athleteSelect) {
     if (currentAthletesList.length === 0) {
-      athleteSelect.innerHTML = `<option value="">Δεν υπάρχουν δεδομένα ενήλικων αθλητών</option>`;
+      athleteSelect.innerHTML = `<option value="">Δεν υπάρχουν δεδομένα αθλητών</option>`;
       athleteSelect.value = "";
       if (searchInput && !searchInput.matches(":focus")) {
         searchInput.value = "";
