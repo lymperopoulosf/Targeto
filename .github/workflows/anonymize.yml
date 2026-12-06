@@ -1,0 +1,33 @@
+name: Daily Athlete Anonymization
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  anonymize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run anonymization script
+        env:
+          ANONYMIZE_ATHLETES_LIST: ${{ secrets.ANONYMIZE_ATHLETES_LIST }}
+        run: python scripts/anonymize_athletes.py
+
+      - name: Commit & push changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/ config/anonymized_hashes.json
+          git diff --staged --quiet || (git commit -m "chore: anonymize requested athletes" && git push)
