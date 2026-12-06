@@ -14,6 +14,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -25,9 +27,25 @@ jobs:
           ANONYMIZE_ATHLETES_LIST: ${{ secrets.ANONYMIZE_ATHLETES_LIST }}
         run: python scripts/anonymize_athletes.py
 
-      - name: Commit & push changes
+      - name: Validate generated JSON files
+        run: |
+          python -c '
+          import glob, json
+          for p in ["config/anonymized_hashes.json"] + sorted(glob.glob("data/matches*.json")):
+              with open(p, "r", encoding="utf-8") as f:
+                  json.load(f)
+              print("Valid JSON:", p)
+          '
+
+      - name: Commit & push changes with rebase
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/ config/anonymized_hashes.json
-          git diff --staged --quiet || (git commit -m "chore: anonymize requested athletes" && git push)
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: anonymize requested athletes"
+            git pull --rebase origin "${GITHUB_REF_NAME:-main}"
+            git push origin "HEAD:${GITHUB_REF_NAME:-main}"
+          else
+            echo "No changes to commit."
+          fi
