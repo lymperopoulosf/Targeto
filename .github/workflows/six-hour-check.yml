@@ -67,8 +67,7 @@ jobs:
 
           index_data["chunks"] = chunks
           index_data["totalMatches"] = total
-          index_path.write_text(json.dumps(index_data, ensure_ascii=False, indent=2) + "
-", encoding="utf-8")
+          index_path.write_text(json.dumps(index_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           print(f"Updated data/index.json with {len(chunks)} chunks ({total} total matches).")
           '
 
