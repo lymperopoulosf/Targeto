@@ -63,12 +63,22 @@ def load_target_athletes() -> dict[str, str]:
     return lookup
 
 
+def write_clean_json(path: Path, payload: object) -> None:
+    """Γράφει έγκυρο JSON καθαρά από την αρχή σε προσωρινό αρχείο και αντικαθιστά με ασφάλεια."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_suffix(path.suffix + ".tmp")
+    serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        f.write(serialized)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp_path, path)
+
+
 def export_hashes_file(lookup: dict[str, str]) -> None:
-    """Εξάγει χάρτη {sha256_16: ψευδώνυμο} για το Live Score στο js/app.js."""
-    HASH_OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    """Εξάγει έγκυρο χάρτη {sha256_16: ψευδώνυμο} για το Live Score στο js/app.js."""
     hash_map = {sha256_prefix(k, 16): v for k, v in lookup.items()}
-    with open(HASH_OUTPUT_PATH, "w", encoding="utf-8") as f:
-        json.dump(hash_map, f, ensure_ascii=False, indent=2)
+    write_clean_json(HASH_OUTPUT_PATH, hash_map)
     print(f"Ενημερώθηκε το {HASH_OUTPUT_PATH} με {len(hash_map)} hashes.")
 
 
@@ -105,8 +115,7 @@ def main():
 
         file_changes = anonymize_node(data, lookup)
         if file_changes > 0:
-            with open(json_file, "w", encoding="utf-8") as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
+            write_clean_json(json_file, data)
             print(f"{json_file.name}: ανωνυμοποιήθηκαν {file_changes} εγγραφές.")
             total_changes += file_changes
 
