@@ -352,7 +352,7 @@ async function pollActiveLiveMatch() {
   try {
     const { data } = await resolveMatchDataByCode(activeLiveMatchCode);
     if (data && activeLiveMatchCode) {
-      renderMatchResult(activeLiveMatchCode, data, {
+      await renderMatchResult(activeLiveMatchCode, data, {
         updatedAt: formatGreekTime(new Date()),
         autoRefreshActive: true,
       });
@@ -421,7 +421,80 @@ function sortLeaguePlayersByScore(players) {
   });
 }
 
-function renderMatchResult(matchId, data, options = {}) {
+// --- Ανωνυμοποίηση Αθλητών (SHA-256 Hashes για Public Repo & Live Score) ---
+let anonymizedHashMap = new Map();
+
+async function loadAnonymizedHashes() {
+  try {
+    const res = await fetch("./config/anonymized_hashes.json", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && typeof data === "object") {
+      anonymizedHashMap = new Map(Object.entries(data));
+    }
+  } catch (_) {
+    // Εφεδρική συνέχιση χωρίς ανωνυμοποίηση αν δεν υπάρχει το αρχείο
+  }
+}
+
+function normalizeAthleteHashName(name) {
+  if (!name) return "";
+  return String(name)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLocaleLowerCase("el-GR");
+}
+
+async function computeSha256Hex16(text) {
+  const buf = new TextEncoder().encode(text);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", buf);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 16);
+}
+
+async function resolveAnonymizedName(rawName) {
+  if (!rawName || anonymizedHashMap.size === 0) return rawName;
+
+  const norm = normalizeAthleteHashName(rawName);
+  if (!norm) return rawName;
+
+  const candidates = [norm];
+  const parts = norm.split(" ");
+  if (parts.length === 2) {
+    candidates.push(`${parts[1]} ${parts[0]}`);
+  }
+
+  for (const candidate of candidates) {
+    const digest = await computeSha256Hex16(candidate);
+    if (anonymizedHashMap.has(digest)) {
+      return anonymizedHashMap.get(digest);
+    }
+  }
+
+  return rawName;
+}
+
+async function anonymizeLeaguePlayersList(players) {
+  if (!Array.isArray(players) || anonymizedHashMap.size === 0) {
+    return Array.isArray(players) ? players : [];
+  }
+
+  return Promise.all(
+    players.map(async (player) => {
+      const resolvedName = await resolveAnonymizedName(player?.name);
+      return resolvedName === player?.name
+        ? player
+        : { ...player, name: resolvedName };
+    })
+  );
+}
+
+async function renderMatchResult(matchId, data, options = {}) {
   const container = document.getElementById("live-match-output");
   if (!container) return;
 
@@ -435,12 +508,14 @@ function renderMatchResult(matchId, data, options = {}) {
     ? ` · Αυτόματη ανανέωση & κατάταξη ανά 2 λεπτά`
     : "";
 
-  const leaguesHtml = (data.leagues || [])
-    .map((league) => {
-      const sortedPlayers = sortLeaguePlayersByScore(league.players || []);
-      const rowsHtml = sortedPlayers
-        .map(
-          (p) => `
+  const leaguesHtml = (
+    await Promise.all(
+      (data.leagues || []).map(async (league) => {
+        const sortedPlayers = sortLeaguePlayersByScore(league.players || []);
+        const displayPlayers = await anonymizeLeaguePlayersList(sortedPlayers);
+        const rowsHtml = displayPlayers
+          .map(
+            (p) => `
           <tr>
             <td class="mono" style="${COMPACT_TD_STYLE}">${escapeHtml(p.liveRank ?? p.rank ?? "-")}</td>
             <td style="${COMPACT_TD_STYLE} overflow-wrap:anywhere;"><strong>${escapeHtml(p.name)}</strong></td>
@@ -451,32 +526,33 @@ function renderMatchResult(matchId, data, options = {}) {
             <td class="mono" style="${COMPACT_TD_STYLE}">${escapeHtml(p.nines ?? 0)}</td>
           </tr>
         `
-        )
-        .join("");
+          )
+          .join("");
 
-      return `
-        <div style="margin-top:1rem;">
-          <h4 style="margin-bottom:0.4rem;">${escapeHtml(league.name)}</h4>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th style="${COMPACT_TH_STYLE}">Θέση</th>
-                  <th style="${COMPACT_TH_STYLE}">Αθλητής</th>
-                  <th style="${COMPACT_TH_STYLE}">Σύλλογος</th>
-                  <th style="${COMPACT_TH_STYLE}">Στόχος</th>
-                  <th style="${COMPACT_TH_STYLE}">Σκορ</th>
-                  <th style="${COMPACT_TH_STYLE}">10s</th>
-                  <th style="${COMPACT_TH_STYLE}">9s</th>
-                </tr>
-              </thead>
-              <tbody>${rowsHtml}</tbody>
-            </table>
+        return `
+          <div style="margin-top:1rem;">
+            <h4 style="margin-bottom:0.4rem;">${escapeHtml(league.name)}</h4>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="${COMPACT_TH_STYLE}">Θέση</th>
+                    <th style="${COMPACT_TH_STYLE}">Αθλητής</th>
+                    <th style="${COMPACT_TH_STYLE}">Σύλλογος</th>
+                    <th style="${COMPACT_TH_STYLE}">Στόχος</th>
+                    <th style="${COMPACT_TH_STYLE}">Σκορ</th>
+                    <th style="${COMPACT_TH_STYLE}">10s</th>
+                    <th style="${COMPACT_TH_STYLE}">9s</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      `;
-    })
-    .join("");
+        `;
+      })
+    )
+  ).join("");
 
   container.innerHTML = `
     <div class="card" style="margin-top:0.75rem; margin-bottom:0; background: var(--surface);">
@@ -512,7 +588,7 @@ async function handleMatchSearch(event) {
 
   const { data } = await resolveMatchDataByCode(code);
   if (data) {
-    renderMatchResult(code, data, {
+    await renderMatchResult(code, data, {
       updatedAt: formatGreekTime(new Date()),
       autoRefreshActive: true,
     });
@@ -1180,6 +1256,7 @@ function setupTabs() {
 }
 
 async function loadInitialData() {
+  await loadAnonymizedHashes();
   try {
     const indexRes = await fetch("./data/index.json", { cache: "no-store" });
     if (indexRes.ok) {
