@@ -1,19 +1,22 @@
 {
-  "lastCheck": "2026-12-06T14:45:08.557Z",
+  "lastCheck": "2026-12-01T19:40:26.003Z",
   "checkIntervalHours": 6,
-  "totalMatches": 118,
+  "totalMatches": 672,
   "chunks": [
     {
-      "id": "2014-2024",
-      "label": "2014–2024",
-      "file": "./data/matches-2014-2024.json",
-      "count": 0
+      "file": "./data/matches-2014-2023.json",
+      "count": 279
+    },
+    {
+      "file": "./data/matches-2019-2024.json",
+      "count": 278
     },
     {
       "id": "2025-2035",
       "label": "2025–2035",
       "file": "./data/matches-2025-2035.json",
-      "count": 118
+      "count": 115
     }
-  ]
+  ],
+  "updatedAt": "2026-12-06T14:10:12Z"
 }
